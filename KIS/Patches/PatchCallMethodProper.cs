@@ -270,7 +270,7 @@ class PatchDoMethodCall : GeneralPatch
         if (__instance.cachedMethodInfo == null || !__instance.cachedMethodInfo.Name.Equals(__instance.methodName.Value))
         {
             __instance.errorString = string.Empty;
-            if (!__instance.DoCache())
+            if (!__instance.DoCache(__instance.component.GetType()))
             {
                 Debug.LogError(__instance.errorString, __instance.Owner);
                 __instance.Finish();
