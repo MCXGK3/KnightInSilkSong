@@ -72,7 +72,7 @@ public class Patch_TinkEffect_Hit : GeneralPatch
         {
             if ((bool)__instance.heroDamager && __instance.heroDamager.hazardType == HazardType.SPIKES && flag3)
             {
-                instance.TakeDamage(__instance.heroDamager.gameObject, CollisionSide.top, __instance.heroDamager.damageDealt, HazardType.SPIKES, __instance.heroDamager.damagePropertyFlags);
+                instance.TakeDamage(__instance.heroDamager.gameObject, CollisionSide.top, __instance.heroDamager.damageDealt, HazardType.SPIKES, __instance.heroDamager.damagePropertyFlags, true);
                 return false;
             }
 

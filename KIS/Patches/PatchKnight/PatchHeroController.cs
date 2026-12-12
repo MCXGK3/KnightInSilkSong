@@ -84,7 +84,7 @@ public class Patch_Knight_HeroController_Die : GeneralPatch
     {
         "Try Dead".LogInfo();
         HeroController.instance.cState.dead = true;
-        GameManager.instance.StartCoroutine(HeroController.instance.Die(false, false));
+        GameManager.instance.StartCoroutine(HeroController.instance.Die(false, HeroController.DeathTypes.Normal));
         "Try Dead".LogInfo();
         return true;
     }
