@@ -314,6 +314,7 @@ internal partial class SyncManager
                 int cost = level == 5 ? 3 : 2;
                 kd.SetInt(nameof(kd.grimmChildLevel), level);
                 kd.SetInt(nameof(kd.charmCost_40), cost);
+                kd.CalculateNotchesUsed();
                 kd.SetBool(nameof(kd.destroyedNightmareLantern), level == 5);
             }
         },
@@ -326,6 +327,7 @@ internal partial class SyncManager
                 int cost=level==4 ? 0 : 5;
                 kd.SetInt(nameof(kd.royalCharmState), level);
                 kd.SetInt(nameof(kd.charmCost_36), cost);
+                kd.CalculateNotchesUsed();
             }
         },
         {nameof(kd.fireballLevel),(val)=>kd.SetInt(nameof(kd.fireballLevel),Math.Min((int)val,2))},

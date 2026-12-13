@@ -650,6 +650,7 @@ namespace KIS.Compatibility
         }
         private static void UpdateCharmsEffects()
         {
+            pd.CalculateNotchesUsed();
             PlayMakerFSM.BroadcastEvent("CHARM INDICATOR CHECK");
             PlayMakerFSM.BroadcastEvent("CHARM EQUIP CHECK");
 
