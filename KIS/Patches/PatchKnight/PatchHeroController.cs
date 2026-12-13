@@ -165,7 +165,7 @@ public class Patch_Knight_HeroController_DieFromHazard : GeneralPatch
         }
         return true;
     }
-    [HarmonyPrefix]
+    [HarmonyPostfix]
     [HarmonyPatch(typeof(Knight.HeroController), nameof(Knight.HeroController.DieFromHazard), MethodType.Normal)]
     public static void Postfix(Knight.HeroController __instance, HazardType hazardType, float angle)
     {
@@ -173,7 +173,7 @@ public class Patch_Knight_HeroController_DieFromHazard : GeneralPatch
         {
             GameObject obj4 = HeroController.instance.lavaDeathPrefab.Spawn();
             obj4.transform.position = Knight.HeroController.instance.transform.position;
-            obj4.transform.localScale = Knight.HeroController.instance.transform.localScale;
+            obj4.transform.localScale = Knight.HeroController.instance.transform.lossyScale;
             DeliveryQuestItem.BreakAll();
         }
     }
@@ -181,31 +181,38 @@ public class Patch_Knight_HeroController_DieFromHazard : GeneralPatch
 [HarmonyPatch(typeof(Knight.HeroController), nameof(Knight.HeroController.FaceLeft), MethodType.Normal)]
 public class Patch_Knight_HeroController_FaceLeft : GeneralPatch
 {
-    public static bool Prefix(Knight.HeroController __instance)
-    {
-        return true;
-    }
     public static void Postfix(Knight.HeroController __instance)
     {
-        Vector3 scale = __instance.transform.localScale;
-        scale.x *= KnightInSilksong.knight_scaleX.Value;
-        scale.y = KnightInSilksong.knight_scaleY.Value;
-        __instance.transform.SetScale2D(scale);
+        KISHelper.ApplyKnightScale(__instance);
     }
 }
 [HarmonyPatch(typeof(Knight.HeroController), nameof(Knight.HeroController.FaceRight), MethodType.Normal)]
 public class Patch_Knight_HeroController_FaceRight : GeneralPatch
 {
-    public static bool Prefix(Knight.HeroController __instance)
-    {
-        return true;
-    }
     public static void Postfix(Knight.HeroController __instance)
     {
-        Vector3 scale = __instance.transform.localScale;
-        scale.x *= KnightInSilksong.knight_scaleX.Value;
-        scale.y = KnightInSilksong.knight_scaleY.Value;
-        __instance.transform.SetScale2D(scale);
+        KISHelper.ApplyKnightScale(__instance);
+    }
+}
+[HarmonyPatch(typeof(Knight.HeroController), nameof(Knight.HeroController.FlipSprite), MethodType.Normal)]
+public class Patch_Knight_HeroController_FlipSprite : GeneralPatch
+{
+    public static void Postfix(Knight.HeroController __instance)
+    {
+        KISHelper.ApplyKnightScale(__instance);
+    }
+}
+[HarmonyPatch(typeof(Knight.HeroController), nameof(Knight.HeroController.SetHeroParent), MethodType.Normal)]
+public class Patch_Knight_HeroController_SetHeroParent : GeneralPatch
+{
+    public static void Postfix(Knight.HeroController __instance)
+    {
+        var hornet = HeroController.UnsafeInstance;
+        if (KnightInSilksong.IsKnight && hornet != null && hornet.transform.parent != __instance.transform.parent)
+        {
+            hornet.SetHeroParent(__instance.transform.parent);
+        }
+        KISHelper.ApplyKnightScale(__instance);
     }
 }
 [HarmonyPatch(typeof(Knight.HeroController), nameof(Knight.HeroController.Update10), MethodType.Normal)]
@@ -213,14 +220,16 @@ public class Patch_Knight_HeroController_Update10 : GeneralPatch
 {
     public static bool Prefix(Knight.HeroController __instance)
     {
-        return true;
-    }
-    public static void Postfix(Knight.HeroController __instance)
-    {
-        Vector3 scale = __instance.transform.localScale;
-        scale.x *= KnightInSilksong.knight_scaleX.Value;
-        scale.y = KnightInSilksong.knight_scaleY.Value;
-        __instance.transform.SetScale2D(scale);
+        if (__instance.isGameplayScene)
+        {
+            __instance.OutOfBoundsCheck();
+        }
+        KISHelper.ApplyKnightScale(__instance);
+        if (__instance.transform.position.z != 0.004f)
+        {
+            __instance.transform.SetPositionZ(0.004f);
+        }
+        return false;
     }
 }
 [HarmonyPatch(typeof(Knight.HeroController), nameof(Knight.HeroController.DoDoubleJump), MethodType.Normal)]

@@ -46,7 +46,7 @@ public class SendDreamImpact : FsmStateAction
         Recoil recoil = safe.GetComponent<Recoil>();
         if (recoil != null)
         {
-            bool flag = Knight.HeroController.instance.transform.localScale.x <= 0f;
+            bool flag = Knight.HeroController.instance.cState.facingRight;
             recoil.RecoilByDirection((!flag) ? 2 : 0, 2f);
         }
         SpriteFlash spriteFlash = safe.GetComponent<SpriteFlash>();

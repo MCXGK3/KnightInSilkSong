@@ -599,15 +599,15 @@ public class Patch_HeroController_NailParryRecover : GeneralPatch
 [HarmonyPatch(typeof(HeroController), nameof(HeroController.SetHeroParent), MethodType.Normal)]
 public class Patch_HeroController_SetHeroParent : GeneralPatch
 {
-    public static bool Prefix(HeroController __instance, Transform newParent)
+    public static void Postfix(HeroController __instance)
     {
-        return true;
-    }
-    public static void Postfix(HeroController __instance, Transform newParent)
-    {
-        if (KnightInSilksong.IsKnight)
+        if (KnightInSilksong.IsKnight && Knight.HeroController.instance != null)
         {
-            Knight.HeroController.instance.SetHeroParent(newParent);
+            var actualParent = __instance.transform.parent;
+            if (Knight.HeroController.instance.transform.parent != actualParent)
+            {
+                Knight.HeroController.instance.SetHeroParent(actualParent);
+            }
         }
     }
 }

@@ -56,7 +56,7 @@ public class Patch_DamageHeroDirectlyV2_OnEnter : GeneralPatch
                 case DamageDirection.FromHeroFacingDirection:
                     if (__instance.invertDirection.Value)
                     {
-                        if (instance.transform.localScale.x > 0f)
+                        if (!instance.cState.facingRight)
                         {
                             instance.TakeDamage(ownerDefaultTarget.gameObject, CollisionSide.right, __instance.damageAmount.Value, __instance.hazardType.ToInt());
                         }
@@ -65,7 +65,7 @@ public class Patch_DamageHeroDirectlyV2_OnEnter : GeneralPatch
                             instance.TakeDamage(ownerDefaultTarget.gameObject, CollisionSide.left, __instance.damageAmount.Value, __instance.hazardType.ToInt());
                         }
                     }
-                    else if (instance.transform.localScale.x < 0f)
+                    else if (instance.cState.facingRight)
                     {
                         instance.TakeDamage(ownerDefaultTarget.gameObject, CollisionSide.right, __instance.damageAmount.Value, __instance.hazardType.ToInt());
                     }
