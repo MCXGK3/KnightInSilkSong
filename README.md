@@ -10,17 +10,17 @@ Version 0.7.1 targets Hollow Knight: Silksong 1.1.33339 (Sea of Sorrow).
 
 ## Installation 安装
 
-Thunderstore users need KnightCore alongside KnightInSilksong. The GitHub ZIP includes both DLLs.
-When upgrading, keep only one copy of Knight.dll and replace any copy from 0.7.0 or earlier.
+> **Required dependencies** — Install BepInExPack_Silksong, SilksongPrepatcher and I18N before launching the mod. Thunderstore installations also require KnightCore.
+>
+> **前置依赖** — 启动游戏前，请确保已安装 BepInExPack_Silksong、SilksongPrepatcher 和 I18N。通过 Thunderstore 安装时还需要 KnightCore。
 
-使用 Thunderstore 时请一并安装 KnightCore 依赖。GitHub 整合包已含两个 DLL。
-从 0.7.0 或更早版本升级时，请替换旧版 Knight.dll，确保插件目录中只有一份。
+**Thunderstore** — Install [KnightInSilksong](https://thunderstore.io/c/hollow-knight-silksong/p/shownyoung/KnightInSilksong/) and make sure all four dependencies are installed and enabled.
 
-1. Install [BepInEx](https://github.com/BepInEx/BepInEx/releases) for Hollow Knight Silksong if you haven't already.如果没有为《空洞骑士：丝之歌》下载过BepInEx mod，下载[BepInEx](https://github.com/BepInEx/BepInEx/releases)。
-2. Download the latest release of the Knight Mod from the [Releases](https://github.com/MCXGK3/KnightInSilkSong/releases) page.从[Releases](https://github.com/MCXGK3/KnightInSilkSong/releases) 界面获取最新的发行版。
-3. Extract contents from the downloaded ZIP file and copy them into the BepInEx's `plugins` folder.将下载到的zip文件解压并复制到BepInEx的 `plugins`文件夹。
-4. If you use ThunderStore, you can download it directly from [there](https://thunderstore.io/c/hollow-knight-silksong/p/shownyoung/KnightInSilksong/) without following the steps above.
-   如果你使用ThunderStore，那么你可以不经过上述步骤直接从这里下载。
+**Thunderstore 安装** — 安装 [KnightInSilksong](https://thunderstore.io/c/hollow-knight-silksong/p/shownyoung/KnightInSilksong/)，并确认四个依赖均已安装并启用。
+
+**Manual installation** — After installing the prerequisites, download the combined ZIP from [GitHub Releases](https://github.com/MCXGK3/KnightInSilkSong/releases) and extract it into `BepInEx/plugins`. It includes both `KIS.dll` and `Knight.dll`, so you can skip the separate KnightCore download. When upgrading, replace the old `Knight.dll` and keep only one copy.
+
+**手动安装** — 安装好前置依赖后，从 [GitHub Releases](https://github.com/MCXGK3/KnightInSilkSong/releases) 下载整合包，解压到 `BepInEx/plugins`。整合包已包含 `KIS.dll` 和 `Knight.dll`，无需单独下载 KnightCore。升级时请替换旧版 `Knight.dll`，确保插件目录中只保留一份。
 
 > Developed and tested on Windows platform. Compatibility with other platforms is not guaranteed.
 > 在Windows平台下开发和测试，与其他平台的兼容性不能保证。
@@ -65,3 +65,4 @@ Credit to @ManicJamie for helping update compatibility with DebugMod 1.0. 感谢
 ## Attention
 
 - This mod is not allowed to be ported to pirated versions such as the mobile version of SS.此mod不允许被移植到如手机版丝之歌等盗版上。
+- This mod was developed with AI assistance. 本Mod由AI协助完成。
