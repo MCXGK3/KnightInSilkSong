@@ -50,6 +50,24 @@ public class Patch_GetPlayerDataFloat_OnEnter : GeneralPatch
     }
 }
 
+// Keep the Knight HUD's blue health write local, just like its GetPlayerDataInt read.
+[HarmonyPatch(typeof(SetPlayerDataInt), nameof(SetPlayerDataInt.OnEnter))]
+public class Patch_SetPlayerDataInt_KnightBlueHealth : GeneralPatch
+{
+    public static bool Prefix(SetPlayerDataInt __instance)
+    {
+        if (!KnightInSilksong.IsKnight ||
+            __instance.intName.Value != nameof(Knight.PlayerData.healthBlue) ||
+            __instance.fsm.name != "Blue Health Control" ||
+            __instance.fsm.GetVariable<FsmBool>("FromKnight") == null)
+            return true;
+
+        Knight.PlayerData.instance.healthBlue = __instance.value.Value;
+        __instance.Finish();
+        return false;
+    }
+}
+
 [HarmonyPatch(typeof(GetPlayerDataInt), "OnEnter", MethodType.Normal)]
 public class Patch_GetPlayerDataInt_OnEnter : GeneralPatch
 {

@@ -27,6 +27,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
     public static List<Material> loaded_mats = new();
     Knight.HeroController KnightController => Knight.HeroController.instance;
     public GameObject hud_instance = null;
+    private int pendingKnightBlueHealth;
     public GameObject charm = null;
     public GameObject charm_instance = null;
     public GameObject fury_effect = null;
@@ -150,6 +151,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
         iskight = !iskight;
         if (laststate)
         {
+            pendingKnightBlueHealth = 0;
             if (KnightController != null)
             {
                 KnightController.gameObject.SetActive(false);
@@ -320,14 +322,34 @@ public partial class KnightInSilksong : BaseUnityPlugin
         const float original_offset_y = -9.3f;
         const float disable_offset_y = -59.3f;
     }
+    internal void QueueKnightBlueHealth()
+    {
+        pendingKnightBlueHealth++;
+    }
+
+    private void DeliverKnightBlueHealth()
+    {
+        if (!hud_instance || !hud_instance.activeInHierarchy) return;
+        var health = hud_instance.transform.Find("Health");
+        if (!health) return;
+
+        // The Knight FSM accepts one ADD event at a time, only from Idle.
+        var blueHealth = health.gameObject.GetFsm("Blue Health Control");
+        if (!blueHealth || !blueHealth.isActiveAndEnabled || blueHealth.ActiveStateName != "Idle") return;
+
+        pendingKnightBlueHealth--;
+        blueHealth.SendEvent("ADD BLUE HEALTH");
+    }
+
     private void Update()
     {
+        if (pendingKnightBlueHealth > 0 && IsKnight) DeliverKnightBlueHealth();
         if ((KeybindEnabled && Input.GetKeyDown(toggleButton.Value)) || shouldToggleKnight)
         {
             ToggleKnight();
             shouldToggleKnight = false;
         }
-        if (HeroController.instance != null)
+        if (HeroController.UnsafeInstance != null)
         {
             ProgressionManager.setProgression();
         }

@@ -1,5 +1,18 @@
 using KIS;
 
+[HarmonyPatch(typeof(GameManager), nameof(GameManager.AddBlueHealthQueued))]
+public class Patch_GameManager_AddBlueHealthQueued : GeneralPatch
+{
+    public static bool Prefix()
+    {
+        if (!KnightInSilksong.IsKnight) return true;
+
+        // Only Hornet's HUD consumes the vanilla queue.
+        KnightInSilksong.Instance.QueueKnightBlueHealth();
+        return false;
+    }
+}
+
 [HarmonyPatch(typeof(GameManager), "PositionHeroAtSceneEntrance", MethodType.Normal)]
 public class Patch_GameManager_PositionHeroAtSceneEntrance : GeneralPatch
 {
