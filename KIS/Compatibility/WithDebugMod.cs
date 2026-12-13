@@ -44,29 +44,27 @@ namespace KIS.Compatibility
             // Delegate Switch Character keybind handling to DebugMod
             KnightInSilksong.KeybindEnabled = false;
             string toggleKnightBindName = LangKey.SWITCH_CHARACTER.InGameKey();
-            if (KnightInSilksong.toggleButton.Value != KeyCode.None) DebugMod.DebugMod.UpdateBind(toggleKnightBindName, KnightInSilksong.toggleButton.Value);
-
-            KnightInSilksong.toggleButton.SettingChanged += (_, _) =>
+            void SyncToggleBinding()
             {
-                // Sync our updates to DebugMod
-                if (KnightInSilksong.toggleButton.Value == KeyCode.None && DebugMod.DebugMod.settings.binds.ContainsKey(toggleKnightBindName))
+                var key = KnightInSilksong.toggleButton.Value;
+                var hasBinding = DebugMod.DebugMod.settings.binds.TryGetValue(toggleKnightBindName, out var binding);
+                if (key == KeyCode.None)
                 {
-                    DebugMod.DebugMod.UpdateBind(toggleKnightBindName, null);
+                    if (hasBinding) DebugMod.DebugMod.UpdateBind(toggleKnightBindName, null);
                 }
-                // Only update if the keys are different to avoid loop
-                else if (KnightInSilksong.toggleButton.Value != DebugMod.DebugMod.settings.binds.GetValueOrDefault(toggleKnightBindName))
+                else if (!hasBinding || binding.Key != key)
                 {
-                    DebugMod.DebugMod.UpdateBind(toggleKnightBindName, KnightInSilksong.toggleButton.Value);
+                    // KIS stores only the primary key. Leave modifiers under DebugMod's control.
+                    DebugMod.DebugMod.UpdateBind(toggleKnightBindName, new DebugMod.Keybinds.Binding(binding.Modifiers, key));
                 }
-            };
-            DebugMod.DebugMod.bindUpdated += (keybindName, keycode) =>
+            }
+
+            if (KnightInSilksong.toggleButton.Value != KeyCode.None) SyncToggleBinding();
+            KnightInSilksong.toggleButton.SettingChanged += (_, _) => SyncToggleBinding();
+            DebugMod.DebugMod.bindUpdated += (keybindName, binding) =>
             {
                 if (keybindName != toggleKnightBindName) return;
-                // Sync DebugMod's updates to ours
-                if (keycode != KnightInSilksong.toggleButton.Value)
-                {
-                    KnightInSilksong.toggleButton.Value = keycode ?? KeyCode.None;
-                }
+                KnightInSilksong.toggleButton.Value = binding?.Key ?? KeyCode.None;
             };
 
             //TODO: insert tab before keybinds tab so we don't mess up the structure :(
@@ -154,17 +152,18 @@ namespace KIS.Compatibility
         /// States created with Knight active on versions before 0.6.6 stored playerData separately;
         /// write this into the customData appropriately & delete the old files. 
         /// </summary>
-        [HarmonyPatch(typeof(SaveStateManager), nameof(SaveStateManager.LoadFileStates))]
+        [HarmonyPatch(typeof(SaveStateManager), nameof(SaveStateManager.LoadSavestateFiles))]
         [HarmonyPostfix]
         private static void UpgradeLegacyStates()
         {
-            foreach (var (page, statePage) in SaveStateManager.fileStates)
+            for (int page = 0; page < SaveStateManager.fileStates.Count; page++)
             {
+                var statePage = SaveStateManager.fileStates[page];
                 for (var i = 0; i < statePage.Length; i++)
                 {
                     var state = statePage[i];
                     if (state == null) continue;
-                    var filePath = SaveStateManager.GetFilePath(page, i);
+                    var filePath = SaveStateManager.GetSavestatePath(page, i);
                     filePath = Path.Combine(Path.GetDirectoryName(filePath)!, "knightPD_" + Path.GetFileName(filePath));
                     try
                     {
@@ -172,7 +171,7 @@ namespace KIS.Compatibility
                         {
                             KnightInSilksong.logger.LogInfo($"Found knightPD file for state p{page}[{i}], upgrading...");
                             state.data.customData["KIS.KnightPd"] = File.ReadAllText(filePath);
-                            SaveStateManager.SaveToFile(state.data, page, i);
+                            SaveStateManager.SaveToFile(page, i);
                             File.Delete(filePath);
                         }
                     }
@@ -191,7 +190,7 @@ namespace KIS.Compatibility
         public static bool Debug_Knight_PlayerData_TakeHealth_Prefix(Knight.PlayerData __instance, ref int amount)
         {
             if (!KnightInSilksong.IsKnight) return true;
-            DebugMod.ModHooks.PlayerData_TakeHealth(ref amount);
+            DebugMod.Helpers.ModHooks.PlayerData_TakeHealth(ref amount);
             return true;
         }
 
