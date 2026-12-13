@@ -1,5 +1,33 @@
 using KIS;
 
+[HarmonyPatch]
+public class Patch_HeroWaterController_FlowHazard : GeneralPatch
+{
+    internal static bool IsDrowning(HeroWaterController water)
+    {
+        return water && water.CurrentState == HeroWaterController.States.Entered
+            && water.isFlowHazard && water.isEnterTumbling && water.insideRegion
+            && water.hc.cState.hazardDeath && !water.hc.cState.dead;
+    }
+
+    // SwimBegin needs the original region until it finishes the fade and starts HazardRespawn.
+    // Exiting early clears insideRegion and stops that coroutine via ExitedWater.
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(HeroWaterController), nameof(HeroWaterController.ExitWaterRegion), new[] { typeof(bool) })]
+    static bool ExitRegion(HeroWaterController __instance) => AllowRegionChange(__instance);
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(HeroWaterController), nameof(HeroWaterController.ExitWaterRegionIfInside))]
+    static bool ExitIfInside(HeroWaterController __instance) => AllowRegionChange(__instance);
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(HeroWaterController), nameof(HeroWaterController.EnterWaterRegion))]
+    static bool EnterRegion(HeroWaterController __instance) => AllowRegionChange(__instance);
+
+    private static bool AllowRegionChange(HeroWaterController water)
+        => !KnightInSilksong.IsKnight || !IsDrowning(water) || GameManager.instance.IsInSceneTransition;
+}
+
 [HarmonyPatch(typeof(HeroWaterController), "TumbleOut")]
 public class Patch_HeroWaterController_TumbleOut : GeneralPatch
 {

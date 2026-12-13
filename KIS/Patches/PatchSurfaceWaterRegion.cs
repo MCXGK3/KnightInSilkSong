@@ -7,7 +7,20 @@ public class Patch_SurfaceWaterRegion_OnTriggerEnter2D : GeneralPatch
     {
         if (KnightInSilksong.IsKnight && collision.gameObject == Knight.HeroController.instance.gameObject)
         {
-            Knight.HeroController.instance.gameObject.LocateMyFSM("Surface Water").SendEvent("SURFACE ENTER");
+            // The departing body can still cross a water trigger before the scene unloads.
+            if (Knight.HeroController.instance.transitionState == GlobalEnums.HeroTransitionState.EXITING_SCENE)
+                return false;
+
+            var surface = collision.gameObject.LocateMyFSM("Surface Water");
+            if (__instance.IsFlowHazard || Patch_HeroWaterController_FlowHazard.IsDrowning(HeroController.instance.WaterCtrl))
+            {
+                // Let Hornet's hazard sequence own the fall, including when swimming into a current.
+                if (surface && surface.ActiveStateName != "Inactive")
+                    surface.SendEvent("LEAVING SCENE");
+                return false;
+            }
+
+            surface.SendEvent("SURFACE ENTER");
             "SurfaceWaterRegion OnTriggerEnter2D Prefix".LogInfo();
             return false;
         }

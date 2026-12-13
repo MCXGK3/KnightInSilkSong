@@ -134,7 +134,11 @@ public class Patch_HeroController_LeaveScene : GeneralPatch
             {
                 gate.LogInfo();
             }
-            Knight.HeroController.instance.LeaveScene(gate);
+            var knight = Knight.HeroController.instance;
+            knight.LeaveScene(gate);
+            var surface = knight.gameObject.LocateMyFSM("Surface Water");
+            if (surface && surface.ActiveStateName != "Inactive")
+                surface.SendEvent("LEAVING SCENE");
         }
         return true;
     }
@@ -161,8 +165,14 @@ public class Patch_HeroController_EnterScene : GeneralPatch
             {
                 Knight.HeroController.instance.SetQuakeExit();
             }
-            GameManager.instance.StartCoroutine(Knight.HeroController.instance.EnterScene(enterGate, delayBeforeEnter));
-            enterGate.GetGatePosition().LogInfo();
+            var knight = Knight.HeroController.instance;
+            var position = enterGate.GetGatePosition();
+            // Bottom entrances need Hornet's horizontal reach to clear the return trigger.
+            if (position == GatePosition.bottom)
+                knight.SPEED_TO_ENTER_SCENE_HOR = __instance.SPEED_TO_ENTER_SCENE_HOR;
+
+            GameManager.instance.StartCoroutine(knight.EnterScene(enterGate, delayBeforeEnter));
+            position.LogInfo();
             "EnterScene Patch".LogInfo();
             PlayMakerFSM.BroadcastEvent("LEVEL LOADED");
             Time.time.LogInfo();
@@ -234,6 +244,10 @@ public class Patch_HeroController_HazardRespawn : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
+            // A deferred trigger exit no longer has a second callback after the respawn.
+            var water = __instance.WaterCtrl;
+            if (water && water.isFlowHazard && water.CurrentState == HeroWaterController.States.Inactive)
+                water.ExitWaterRegionIfInside();
             GameManager.instance.StartCoroutine(Knight.HeroController.instance.HazardRespawn());
         }
     }
