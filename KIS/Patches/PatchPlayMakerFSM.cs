@@ -14,6 +14,9 @@ public class Patch_PlayMakerFSM_Start : GeneralPatch
             string goName = __instance.gameObject.name.ToLower();
             string sceneName = SceneManager.GetActiveScene().name.ToLower();
 
+            if (fsmName == "sub arrive")
+                SubArrival.BindBody(__instance, Knight.HeroController.instance.gameObject);
+
             // if (sceneName == "bone_05" && goName == "boss scene" && fsmName == "battle end")
             //     bell_beast_skip_silkheart(__instance);
             if (sceneName == "belltown_shrine" && goName == "spinner boss" && fsmName == "control")

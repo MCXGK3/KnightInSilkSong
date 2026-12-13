@@ -206,7 +206,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
             DisableOriHud();
             DialogueBox._instance.hudFSM = hud_instance.LocateMyFSM("Slide Out");
         }
-        KnightController.gameObject.transform.SetScale2D(new((KnightController.transform.localScale.x > 0 ? 1 : -1) * knight_scaleX.Value, knight_scaleY.Value));
+        KISHelper.ApplyKnightScale(KnightController);
         ProgressionManager.setup();
         OnToggleKnight?.Invoke(iskight);
 
