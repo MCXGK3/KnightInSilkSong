@@ -29,7 +29,7 @@ internal class PreProcess : IModule
 
     public override void Init()
     {
-        using (StreamReader reader = new(Assembly.GetExecutingAssembly().GetManifestResourceStream("KIS.Resources.MaterialShaderMap.json")))
+        using (StreamReader reader = new(Knight.Assets.OpenMaterialShaderMap()))
         {
             string json = reader.ReadToEnd();
             material_shader_map = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);

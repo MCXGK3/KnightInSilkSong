@@ -1,3 +1,8 @@
+## v0.7.1
+
+- Move the Knight's embedded assets into Knight.dll and distribute it as KnightCore on Thunderstore.
+- Keep both DLLs in the GitHub download for manual installations.
+
 ## v0.7.0
 
 - Add Sea of Sorrow support for swimming, salt damage, updrafts and submarine travel.
