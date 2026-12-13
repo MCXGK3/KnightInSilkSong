@@ -5,6 +5,9 @@
 It allows you to switch between the Knight and Hornet in the game.
 这个mod可以使你在游戏中进行小骑士与大黄蜂之间进行切换
 
+Version 0.7.0 targets Hollow Knight: Silksong 1.1.33339 (Sea of Sorrow).
+0.7.0 版适配《空洞骑士：丝之歌》1.1.33339（Sea of Sorrow）。
+
 ## Installation 安装
 
 1. Install [BepInEx](https://github.com/BepInEx/BepInEx/releases) for Hollow Knight Silksong if you haven't already.如果没有为《空洞骑士：丝之歌》下载过BepInEx mod，下载[BepInEx](https://github.com/BepInEx/BepInEx/releases)。
