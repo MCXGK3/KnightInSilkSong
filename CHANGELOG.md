@@ -1,3 +1,11 @@
+## v0.7.0
+
+- Add Sea of Sorrow support for swimming, salt damage, updrafts and submarine travel.
+- Fix the Knight's scale on moving platforms and restore collisions after interrupted submarine arrivals.
+- Fix blue health from cocoons, repeated mechanism triggers and charm notch counts after loading or syncing.
+- Update DebugMod key bindings and savestate support. Preserve modifiers when changing the primary key.
+- Refactor ModMenu settings pages and scrolling.
+
 ## v0.6.7
 
 - Update compatibility with Debug 1.0 by @ManicJamie
