@@ -1,5 +1,24 @@
 using UnityEngine.SceneManagement;
 
+[HarmonyPatch(typeof(Knight.NailSlash), "FixedUpdate")]
+public class Patch_NailSlash_FixedUpdate : GeneralPatch
+{
+    public static void Postfix(Knight.NailSlash __instance)
+    {
+        // polyCounter reaches 1 on the first physics step with the slash collider enabled.
+        if (!__instance.slashing || __instance.polyCounter != 1)
+            return;
+
+        if (!__instance.TryGetComponent<LimitSendEvents>(out var limiter) ||
+            limiter.monitorCollider != __instance.poly)
+            return;
+
+        // Reset before trigger callbacks so Update won't discard this swing's first hits.
+        limiter.sentList.Clear();
+        limiter.previousColliderState = true;
+    }
+}
+
 [HarmonyPatch(typeof(Knight.NailSlash), "OnTriggerEnter2D")]
 public class Patch_NailSlash_OnTriggerEnter2D : GeneralPatch
 {

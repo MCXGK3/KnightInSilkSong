@@ -5,7 +5,7 @@ public class Patch_Renderer_enabled : GeneralPatch
 {
     public static bool Prefix(Renderer __instance, bool value)
     {
-        if (HeroController.instance != null && __instance.gameObject == HeroController.instance.gameObject)
+        if (HeroController.UnsafeInstance != null && __instance.gameObject == HeroController.instance.gameObject)
         {
             if (KnightInSilksong.IsKnight)
             {

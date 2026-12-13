@@ -5181,9 +5181,24 @@ public class HeroController : MonoBehaviour
 		return false;
 	}
 
+	internal bool InfiniteAirJumpEnabled
+	{
+		get
+		{
+			if (playerData.infiniteAirJump)
+			{
+				return true;
+			}
+
+			var hornet = global::HeroController.UnsafeInstance;
+			return hornet != null && hornet.cState.inUpdraft &&
+				hornet.playerData?.GetBool(nameof(global::PlayerData.hasBrolly)) == true;
+		}
+	}
+
 	private bool CanInfiniteAirJump()
 	{
-		if (playerData.infiniteAirJump && hero_state != ActorStates.hard_landing && !cState.onGround)
+		if (InfiniteAirJumpEnabled && hero_state != ActorStates.hard_landing && !cState.onGround)
 		{
 			return true;
 		}

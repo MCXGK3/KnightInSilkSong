@@ -108,6 +108,8 @@ internal class PreProcess : IModule
         knight.GetComponent<tk2dSpriteAnimator>().Library.GetClipByName("Prostrate Rise").frames[18].triggerEvent = true;
         knight.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeRotation;
         knight.AddComponent<KeepHornet>();
+        knight.AddComponent<KnightWaterController>();
+        knight.AddComponent<KnightSaltController>();
         knight.AddComponent<DreamHelper>();
 
 

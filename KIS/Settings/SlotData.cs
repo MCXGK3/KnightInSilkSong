@@ -81,6 +81,7 @@ public class SlotData
                     playerData.royalCharmState = 4;
                 }
                 JsonUtility.FromJsonOverwrite(File.ReadAllText(playerdata_path), playerData);
+                playerData.CalculateNotchesUsed();
                 flag = true;
             }
             catch (Exception e)

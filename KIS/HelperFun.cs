@@ -694,4 +694,40 @@ public static class KISHelper
         NailArt.CYCLONE => "hasCyclone",
         _ => throw new ArgumentOutOfRangeException(nameof(nailArt), nailArt, "Not a nail art!")
     };
+    public static void ApplyKnightScale(Knight.HeroController knight)
+    {
+        if (knight == null) return;
+
+        var transform = knight.transform;
+        var parent = transform.parent;
+        var parentScale = parent ? parent.lossyScale : Vector3.one;
+
+        if (Mathf.Approximately(parentScale.x, 0f) ||
+            Mathf.Approximately(parentScale.y, 0f))
+            return;
+
+        float facing = knight.cState.facingRight ? -1f : 1f;
+        Vector2 targetScale = new(
+            facing * KnightInSilksong.knight_scaleX.Value / parentScale.x,
+            KnightInSilksong.knight_scaleY.Value / parentScale.y
+        );
+
+        Vector3 current = transform.localScale;
+        if (!Mathf.Approximately(current.x, targetScale.x) ||
+            !Mathf.Approximately(current.y, targetScale.y))
+        {
+            transform.SetScale2D(targetScale);
+        }
+
+        var hornet = HeroController.UnsafeInstance;
+        if (KnightInSilksong.IsKnight && hornet != null && hornet.transform.parent == parent)
+        {
+            Vector3 hCurrent = hornet.transform.localScale;
+            if (!Mathf.Approximately(hCurrent.x, targetScale.x) ||
+                !Mathf.Approximately(hCurrent.y, targetScale.y))
+            {
+                hornet.transform.SetScale2D(targetScale);
+            }
+        }
+    }
 }

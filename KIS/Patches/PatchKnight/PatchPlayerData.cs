@@ -1,4 +1,21 @@
 using KIS;
+
+[HarmonyPatch(typeof(Knight.PlayerData), nameof(Knight.PlayerData.AddHealth))]
+public class Patch_Knight_PlayerData_ClearSaltOnHeal : GeneralPatch
+{
+    public static void Prefix(Knight.PlayerData __instance, out int __state)
+    {
+        __state = __instance.health;
+    }
+
+    public static void Postfix(Knight.PlayerData __instance, int __state)
+    {
+        if (!KnightInSilksong.IsKnight || __instance != Knight.PlayerData.instance || __instance.health <= __state) return;
+        var hornet = HeroController.instance;
+        if (hornet && !hornet.enabled) hornet.BindClearSaltHit();
+    }
+}
+
 [HarmonyPatch(typeof(Knight.PlayerData), "SetHazardRespawn", new Type[] { typeof(HazardRespawnMarker) })]
 public class Patch_PlayerData_SetHazardRespawn2 : GeneralPatch
 {

@@ -1,0 +1,47 @@
+using HutongGames.PlayMaker;
+using KIS;
+
+// Run after the Knight's movement and PlayMaker velocity actions, before physics.
+[DefaultExecutionOrder(100)]
+internal sealed class KnightWaterController : MonoBehaviour
+{
+    private Knight.HeroController knight;
+    private Rigidbody2D body;
+    private PlayMakerFSM surface;
+    private FsmFloat swimSpeed;
+
+    private void Start()
+    {
+        knight = GetComponent<Knight.HeroController>();
+        body = GetComponent<Rigidbody2D>();
+        surface = gameObject.LocateMyFSM("Surface Water");
+        if (surface) swimSpeed = surface.FsmVariables.GetFsmFloat("Swim Speed");
+    }
+
+    private void FixedUpdate()
+    {
+        if (!KnightInSilksong.IsKnight || !surface || !surface.isActiveAndEnabled) return;
+        var state = knight.cState;
+        if (state.dead || state.hazardDeath || state.hazardRespawning || state.transitioning) return;
+
+        // Surface swimming belongs to the FSM. Knight.cState.swimming is for acid.
+        var action = surface.ActiveStateName;
+        if (action is not ("Enter" or "Idle" or "Swim Left" or "Swim Right")) return;
+
+        var hornet = HeroController.instance;
+        if (!hornet || hornet.enabled || !hornet.cState.swimming) return;
+        var water = hornet.WaterCtrl;
+        if (!water || !water.IsInWater || water.CurrentState == HeroWaterController.States.Inactive) return;
+        var region = water.insideRegion;
+        if (!region || region.IsFlowHazard) return;
+
+        // Use the live surface, not the bounds captured on entry. Slopes move along
+        // their own tangent instead of snapping the player to a fixed height.
+        if (!region.IsAngled)
+            body.position = new Vector2(body.position.x, region.HeroSurfaceY);
+
+        float speed = swimSpeed?.Value ?? water.SwimSpeed;
+        float input = action == "Swim Left" ? -speed : action == "Swim Right" ? speed : 0f;
+        body.linearVelocity = region.transform.rotation * new Vector3(input + region.FlowSpeed, 0f, 0f);
+    }
+}
