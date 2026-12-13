@@ -64,7 +64,7 @@
       <Package Include="../README.md" />
       <Package Include="../CHANGELOG.md" />
       <Package Include="../manifest.json" />
-      <Package Include="../icon.png" />
+      <Package Include="icon.png" />
     </ItemGroup>
     <MakeDir Directories="$(PublishFolder)/$(ModName)" />
     <Copy SourceFiles="@(Binaries)" DestinationFolder="$(MainStage)/plugins" />
