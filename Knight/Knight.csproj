@@ -24,28 +24,53 @@
 
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ModName>KnightInSilkSong</ModName>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <BuildAssetPackage Condition="'$(BuildAssetPackage)' == ''">true</BuildAssetPackage>
+    <CoreZip>$(PublishFolder)/$(ModName)/KnightCore$(Version)_for_thunderstore.zip</CoreZip>
 
     <!--Shortens and anonymizes paths in debug symbols relative to the project directory. Breakpoints will not work, however.-->
     <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectDirectory)=/</PathMap>
   </PropertyGroup>
     
+  <ItemGroup>
+    <EmbeddedResource Include="Resources/knight;Resources/shader;Resources/MaterialShaderMap.json;Resources/Sprites/*.png" />
+    <CorePackageFiles Include="manifest.json;README.md;../icon.png" />
+  </ItemGroup>
   <Target Name="CopyDLL" AfterTargets="PostBuildEvent" Condition="'$(SilksongPluginsFolder)' != ''">
       <ItemGroup>
           <Binaries Include="$(TargetPath)" />
           <Binaries Include="$(TargetDir)/$(TargetName).pdb" />
       </ItemGroup>
 
-      <Copy SourceFiles="@(Binaries)" DestinationFolder="$(SilksongPluginsFolder)/shownyoung-$(ModName)" />
-      <Copy Condition="Exists($(UnityFolder))" SourceFiles="$(TargetPath)" DestinationFolder="$(UnityFolder)"/>
+      <Copy SourceFiles="@(Binaries)" DestinationFolder="$(SilksongPluginsFolder)/shownyoung-KnightCore" SkipUnchangedFiles="true" />
+      <Copy Condition="Exists('$(UnityFolder)')" SourceFiles="$(TargetPath)" DestinationFolder="$(UnityFolder)" SkipUnchangedFiles="true"/>
 
   </Target>
-  <Target Name="BuildPushishPack" AfterTargets="CopyDLL" Condition="'$(PublishFolder)' != ''">
-      <ItemGroup>
-          <Binaries Include="$(TargetPath)" />
-          <Binaries Include="$(TargetDir)/$(TargetName).pdb" />
-      </ItemGroup>
-      <Copy SourceFiles="@(Binaries)" DestinationFolder="$(PublishFolder)/$(ModName)/ThunderStore" />
-      <Copy SourceFiles="@(Binaries)" DestinationFolder="$(PublishFolder)/$(ModName)/GitHub" />
-      </Target>
+  <!-- AssemblyPublicizer can trigger recompilation even when the DLL is byte-identical. -->
+  <Target Name="CheckKnightCorePackage">
+    <GetFileHash Files="$(TargetPath);@(CorePackageFiles)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="CoreInputs" />
+    </GetFileHash>
+    <PropertyGroup>
+      <CoreHash>@(CoreInputs->'%(FileHash)', '-')</CoreHash>
+    </PropertyGroup>
+    <ReadLinesFromFile File="$(CoreZip).inputs.cache" Condition="Exists('$(CoreZip).inputs.cache')">
+      <Output TaskParameter="Lines" PropertyName="PreviousCoreHash" />
+    </ReadLinesFromFile>
+  </Target>
+  <Target Name="BuildKnightCorePackage" AfterTargets="Build"
+          Condition="'$(PublishFolder)' != '' And '$(BuildAssetPackage)' == 'true'"
+          DependsOnTargets="CheckKnightCorePackage;PackKnightCore" />
+  <Target Name="PackKnightCore" Condition="!Exists('$(CoreZip)') Or '$(CoreHash)' != '$(PreviousCoreHash)'">
+    <PropertyGroup>
+      <CoreStage>$(IntermediateOutputPath)package/KnightCore</CoreStage>
+    </PropertyGroup>
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(CoreStage)/plugins" />
+    <Copy SourceFiles="@(CorePackageFiles)" DestinationFolder="$(CoreStage)" />
+    <MakeDir Directories="$(PublishFolder)/$(ModName)" />
+    <ZipDirectory SourceDirectory="$(CoreStage)" DestinationFile="$(CoreZip)" Overwrite="true" />
+    <WriteLinesToFile File="$(CoreZip).inputs.cache" Lines="$(CoreHash)" Overwrite="true" />
+  </Target>
 
 </Project>

@@ -460,7 +460,7 @@ public static class KISHelper
     {
         if (!resourceTextures.ContainsKey(name))
         {
-            resourceTextures.Add(name, LoadTexture(Assembly.GetExecutingAssembly().GetManifestResourceStream("KIS.Resources.Sprites." + name + ".png")));
+            resourceTextures.Add(name, LoadTexture(Knight.Assets.OpenSprite(name)));
         }
         return resourceTextures[name];
     }

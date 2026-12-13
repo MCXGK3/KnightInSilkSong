@@ -1,0 +1,9 @@
+{
+    "name": "KnightCore",
+    "version_number": "1.0.0",
+    "website_url": "https://github.com/MCXGK3/KnightInSilkSong",
+    "description": "Knight components and embedded assets for KnightInSilksong.",
+    "dependencies": [
+        "silksong_modding-BepInExPack_Silksong-1.0.3"
+    ]
+}

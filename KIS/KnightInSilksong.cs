@@ -102,7 +102,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
         Logger.LogInfo($"Plugin {Name} ({Id}) has loaded!");
         Logger.LogInfo($"Game version: {Application.version}");
         Logger.LogInfo($"Unity version: {Application.unityVersion}");
-        hk = AssetBundle.LoadFromStream(Assembly.GetExecutingAssembly().GetManifestResourceStream("KIS.Resources.knight"));
+        hk = AssetBundle.LoadFromStream(Knight.Assets.OpenKnightBundle());
         var gos = hk.LoadAllAssets<GameObject>();
         foreach (var go in gos)
         {
