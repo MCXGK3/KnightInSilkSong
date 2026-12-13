@@ -1,14 +1,26 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
-  <Import Condition="Exists('../SilksongPath.props')" Project="../SilksongPath.props" />
+  <Import Project="SilksongPath.props" Condition="Exists('SilksongPath.props')" />
+  <Import Project="../SilksongPath.props" Condition="!Exists('SilksongPath.props') And Exists('../SilksongPath.props')" />
+  <PropertyGroup>
+    <ManagedDir Condition="'$(SilksongFolder)' != ''">$(SilksongFolder)\Hollow Knight Silksong_Data\Managed\</ManagedDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
+    <!-- Preserve game method bodies for IDE decompilation. -->
+    <Reference Include="$(ManagedDir)*.dll" Condition="'$(ManagedDir)' != ''"
+               Exclude="$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll"
+               Private="false" Publicize="true" Strip="false" />
+  </ItemGroup>
+  <Target Name="CheckGameDirectory" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(ManagedDir)' == '' Or !Exists('$(ManagedDir)Assembly-CSharp.dll')"
+           Text="Set SilksongFolder in SilksongPath.props in the project or solution directory." />
+  </Target>
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-     <LangVersion>latest</LangVersion>
+    <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <!-- These should be moved to SilksongPath.props -->
-<!--    <UnityFolder> D:\unity\UnityProjects\BETTERALLHK\Assets\Plugins</UnityFolder>-->
-<!--    <PublishFolder>E:\Github_Projects\Mod\SS</PublishFolder>-->
 
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ModName>KnightInSilkSong</ModName>
@@ -16,25 +28,6 @@
     <!--Shortens and anonymizes paths in debug symbols relative to the project directory. Breakpoints will not work, however.-->
     <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectDirectory)=/</PathMap>
   </PropertyGroup>
-    <!-- Conditionally choose local libs if available for decompilation compat; otherwise choose Silksong.Gamelibs for CI & Release builds -->
-    <Choose>
-        <When Condition="Exists('SilksongPath.props') And $(Configuration)=='Debug'">
-            <PropertyGroup>
-                <ManagedDir>$(SilksongFolder)\Hollow Knight Silksong_Data\Managed\</ManagedDir>
-            </PropertyGroup>
-            <ItemGroup>
-                <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
-                <LocalReferences Include="$(ManagedDir)*.dll" Exclude="$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll" />
-                <Reference Include="@(LocalReferences)" Private="false" Publicize="true" />
-            </ItemGroup>
-        </When>
-        <Otherwise>
-            <ItemGroup>
-                <PackageReference Include="Silksong.GameLibs" Version="1.2.0-silksong1.0.30000" />
-                <PackageReference Include="UnityEngine.Modules" Version="6000.0.50" IncludeAssets="compile" /> 
-            </ItemGroup>
-        </Otherwise>
-    </Choose>
     
   <Target Name="CopyDLL" AfterTargets="PostBuildEvent" Condition="'$(SilksongPluginsFolder)' != ''">
       <ItemGroup>
