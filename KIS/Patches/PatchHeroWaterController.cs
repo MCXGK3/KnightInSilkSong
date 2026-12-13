@@ -1,34 +1,35 @@
 using KIS;
 
-[HarmonyPatch(typeof(HeroWaterController), "EnterWaterRegion", MethodType.Normal)]
-public class Patch_HeroWaterController_EnterWaterRegion : GeneralPatch
-{
-    public static bool Prefix(HeroWaterController __instance, SurfaceWaterRegion surfaceWater)
-    {
-        return true;
-    }
-    public static void Postfix(HeroWaterController __instance, SurfaceWaterRegion surfaceWater)
-    {
-    }
-}
-[HarmonyPatch(typeof(HeroWaterController), "ExitWaterRegion", [typeof(bool)])]
-public class Patch_HeroWaterController_ExitWaterRegion : GeneralPatch
-{
-    public static bool Prefix(HeroWaterController __instance, bool vibrate)
-    {
-        return true;
-    }
-}
-[HarmonyPatch(typeof(HeroWaterController), "TumbleOut", MethodType.Normal)]
+[HarmonyPatch(typeof(HeroWaterController), "TumbleOut")]
 public class Patch_HeroWaterController_TumbleOut : GeneralPatch
 {
     public static bool Prefix(HeroWaterController __instance, bool vibrate)
     {
-        if (KnightInSilksong.IsKnight)
-        {
-            return false;
-        }
-        return true;
-    }
+        if (!KnightInSilksong.IsKnight) return true;
 
+        // Keep Hornet's swim cleanup, but leave the exit motion and recoil to the Knight.
+        __instance.ExitedWater(vibrate, toIdle: false);
+        return false;
+    }
+}
+
+[HarmonyPatch(typeof(HeroController), nameof(HeroController.RecordLeaveSceneCState))]
+public class Patch_HeroController_RecordLeaveSceneCState : GeneralPatch
+{
+    public static void Postfix(HeroController __instance)
+    {
+        // The swim flag is captured before the old water region is cleared.
+        // Hornet's swimming entrance would forward IgnoreInput to the Knight.
+        if (KnightInSilksong.IsKnight) __instance.exitedSwimming = false;
+    }
+}
+
+[HarmonyPatch(typeof(HeroController), nameof(HeroController.ColliderEnteredWaterTransition))]
+public class Patch_HeroController_ColliderEnteredWaterTransition : GeneralPatch
+{
+    public static bool Prefix()
+    {
+        // A water trigger at the destination can independently request a swimming entrance.
+        return !KnightInSilksong.IsKnight;
+    }
 }
