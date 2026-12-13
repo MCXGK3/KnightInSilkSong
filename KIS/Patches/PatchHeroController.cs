@@ -233,6 +233,29 @@ public class Patch_HeroController_Respawn : GeneralPatch
         }
     }
 }
+[HarmonyPatch(typeof(HeroController), nameof(HeroController.TakeRushingWaterDamage), MethodType.Normal)]
+public class Patch_HeroController_TakeRushingWaterDamage : GeneralPatch
+{
+    public static bool Prefix(HeroController __instance)
+    {
+        if (!KnightInSilksong.IsKnight) return true;
+
+        __instance.woundAudioTable.SpawnAndPlayOneShot(__instance.transform.position);
+        __instance.audioCtrl.PlaySound(HeroSounds.TAKE_HIT, playVibration: true);
+
+        var knight = Knight.HeroController.instance;
+        if (knight.playerData.isInvincible || __instance.takeNoDamage || __instance.cState.transitioning
+            || ToolItemManager.ActiveState == ToolsActiveStates.Cutscene
+            || CheatManager.Invincibility is not (CheatManager.InvincibilityStates.Off or CheatManager.InvincibilityStates.PreventDeath))
+            return false;
+
+        // SwimBegin handles the hazard respawn unless the hit starts a normal death.
+        knight.TakeHealth(1);
+        if (knight.playerData.health == 0)
+            knight.StartCoroutine(knight.Die());
+        return false;
+    }
+}
 [HarmonyPatch(typeof(HeroController), "HazardRespawn", MethodType.Normal)]
 public class Patch_HeroController_HazardRespawn : GeneralPatch
 {
