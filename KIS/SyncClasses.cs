@@ -233,6 +233,19 @@ internal partial class SyncManager
         }
     }
 
+    public class FromSilkMax : HD2KDSync
+    {
+        public const string CheckKey = nameof(PlayerData.silkMax);
+        public FromSilkMax(SyncBaseInfo info) : base(info) { }
+
+        public override string SubscribeHDPath => CheckKey;
+
+        protected override object GetHDValue()
+        {
+            int vessels = Mathf.Clamp((hd.silkMax - 9) / 3, 0, 3);
+            return vessels * 33;
+        }
+    }
     public class FromUnlockedSlots : HD2KDSync
     {
         private object unlockedSlots;
@@ -360,6 +373,10 @@ internal partial class SyncManager
         if (info.hdPath.IsNullOrWhiteSpace())
         {
             res = new DefaultKDValue(info);
+        }
+        else if (info.hdPath == FromSilkMax.CheckKey)
+        {
+            res = new FromSilkMax(info);
         }
         else if (info.hdPath == FromUnlockedSlots.CheckKey)
         {

@@ -118,10 +118,18 @@ public class WithModMenu : ICompatibility
         float rulesHeight = 600f;
         float rulesWidth = 2200f;
         FreeGroup group = new();
-        ScrollContent pageScroll = new(width: 2400, color: new Color(0, 1, 0, 0));
-        ScrollContent rulesScroll = new(rulesHeight, rulesWidth, new Color(0.1f, 0.1f, 0.1f, 0.5f));
-        group.Add(pageScroll, Vector2.zero - SpacingConstants.TOP_CENTER_ANCHOR);
-        pageScroll.Add(GenerateLocalizedBoolElement(slotData.sync, LangKey.MM_SYNC.Localize()), (_) => SpacingConstants.VSPACE_MEDIUM);
+        VariableVerticalGroup pageLayout = new();
+        ScrollingPane pagePane = pageLayout.CreateScrollingPane(906f, 2400f);
+        VariableVerticalGroup rulesGroup = new();
+        ScrollingPane rulesPane = rulesGroup.CreateScrollingPane(
+            rulesHeight,
+            rulesWidth,
+            new Color(0.1f, 0.1f, 0.1f, 0.5f),
+            cullOffscreen: true,
+            cullBuffer: SpacingConstants.VSPACE_SMALL * 2,
+            keepActivePredicate: entity => EntryLine.current_editing_entry?.parentgroup == entity);
+        group.Add(pagePane, Vector2.zero);
+        pageLayout.Add(GenerateLocalizedBoolElement(slotData.sync, LangKey.MM_SYNC.Localize()), (_) => SpacingConstants.VSPACE_MEDIUM);
         GridGroup editButtons = new(5);
         editButtons.HorizontalSpacing = SpacingConstants.HSPACE_MEDIUM * 2 / 5;
         TextButton reload = new(LangKey.MM_RELOAD.Localize());
@@ -140,8 +148,8 @@ public class WithModMenu : ICompatibility
         editButtons.Add(edit);
         editButtons.Add(add);
         editButtons.Add(clear);
-        pageScroll.Add(editButtons, (_) => SpacingConstants.VSPACE_MEDIUM);
-        pageScroll.Add(rulesScroll, (_) => rulesHeight);
+        pageLayout.Add(editButtons, (_) => SpacingConstants.VSPACE_MEDIUM);
+        pageLayout.Add(rulesPane, (_) => rulesHeight, (_) => SpacingConstants.VSPACE_SMALL / 2);
         TextButton up = new("↑");
         TextButton down = new("↓");
         TextButton validate = new(LangKey.MM_VALIDATE.Localize());
@@ -190,7 +198,7 @@ public class WithModMenu : ICompatibility
         {
             foreach (var rule in slotData.baseInfos)
             {
-                var row = EntryLine.Spawn(rulesScroll, rows, up, down, MarkModified);
+                var row = EntryLine.Spawn(rulesGroup, rows, up, down, MarkModified);
                 row.Init(rule);
                 row.ApplyRuleConstraints();
             }
@@ -216,7 +224,7 @@ public class WithModMenu : ICompatibility
         add.OnSubmit = () =>
         {
             EntryLine.UnSelectLine();
-            var row = EntryLine.Spawn(rulesScroll, rows, up, down, MarkModified);
+            var row = EntryLine.Spawn(rulesGroup, rows, up, down, MarkModified);
             row.ApplyRuleConstraints();
             MarkModified();
         };
@@ -233,9 +241,9 @@ public class WithModMenu : ICompatibility
             int sourceIndex = row.index_int - 1;
             int targetIndex = sourceIndex + offset;
             rows.Remove(row);
-            rulesScroll.Remove(row.parentgroup);
+            rulesGroup.Remove(row.parentgroup);
             rows.Insert(targetIndex, row);
-            rulesScroll.Insert(targetIndex, row.parentgroup, _ => row.GetHeight(), _ => SpacingConstants.VSPACE_SMALL / 2);
+            rulesGroup.Insert(targetIndex, row.parentgroup, _ => row.GetHeight(), _ => SpacingConstants.VSPACE_SMALL / 2);
             EntryLine.UpdateFrom(rows, Math.Min(sourceIndex, targetIndex));
             row.ApplyRuleConstraints();
         }
@@ -299,7 +307,7 @@ public class WithModMenu : ICompatibility
         actions.AddAt(0, 3, save);
         actions.AddAt(0, 4, state);
 
-        pageScroll.Add(actions);
+        pageLayout.Add(actions);
         slotScreen.AddPage(group);
         UpdateEdit(false);
         slotScreen.pageNumberModel.OnValueChanged += (value) =>

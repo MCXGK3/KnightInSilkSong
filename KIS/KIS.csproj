@@ -23,6 +23,7 @@
     <!--Allow access of private members at runtime.-->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ModName>KnightInSilkSong</ModName>
+    <PluginDir>$(SilksongPluginsFolder)/shownyoung-KnightInSilksong</PluginDir>
     <NeutralLanguage>EN</NeutralLanguage>
     <!--Shortens and anonymizes paths in debug symbols relative to the project directory. Breakpoints will not work, however.-->
     <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectDirectory)=/</PathMap>
@@ -51,9 +52,9 @@
     <I18N Include="languages/*.json" LocalDir="/languages/" PackDir="plugins/languages" />
   </ItemGroup>
   <Target Name="CopyMod" AfterTargets="PostBuildEvent" Condition="'$(SilksongPluginsFolder)' != ''">
-    <Copy SourceFiles="@(Binaries)" DestinationFolder="$(SilksongPluginsFolder)/shownyoung-$(ModName)" />
-    <Copy SourceFiles="@(I18N)" DestinationFolder="$(SilksongPluginsFolder)/shownyoung-$(ModName)/languages" />
-    <Copy SourceFiles="../README.md" DestinationFolder="$(SilksongPluginsFolder)/shownyoung-$(ModName)" />
+    <Copy SourceFiles="@(Binaries)" DestinationFolder="$(PluginDir)" />
+    <Copy SourceFiles="@(I18N)" DestinationFolder="$(PluginDir)/languages" />
+    <Copy SourceFiles="../README.md" DestinationFolder="$(PluginDir)" />
   </Target>
   <Target Name="PackMod" AfterTargets="Build" Condition="'$(PublishFolder)' != ''">
     <PropertyGroup>

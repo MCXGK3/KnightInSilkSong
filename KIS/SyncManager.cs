@@ -71,7 +71,7 @@ internal partial class SyncManager
             new (nameof(hd.hasThreadSphere), true, nameof(kd.screamLevel), 1, SyncMode.CONTRIBUTE),
             new (nameof(hd.hasSilkBomb), true, nameof(kd.screamLevel), 2, SyncMode.CONTRIBUTE),
             //upgrades
-            DefaultValue(nameof(kd.MPReserveMax),0),
+            new(FromSilkMax.CheckKey, null, nameof(kd.MPReserveMax), null, SyncMode.EQUAL),
             SameNameSync(nameof(hd.maxHealthBase)),
             SameValueSync(nameof(hd.nailUpgrades), nameof(kd.nailSmithUpgrades)),
 

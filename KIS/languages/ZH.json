@@ -132,6 +132,7 @@
   "DEBUG_PROMPT": "其他功能与大黄蜂共用按键",
   "DEBUG_FIX_CHARMSLOTS": "修复护符所占槽位",
   "MM_MAX_HEALTH_BASE": "最大面具数量",
+  "MM_SILK_MAX": "灵丝轴数目",
   "MM_NAIL_UPGRADES": "织针等级",
   "MM_KNIGHT_NAIL_UPGRADES": "骨钉等级",
   "MM_BOSSRUSH_MODE": "BR模式",

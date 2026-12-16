@@ -132,6 +132,7 @@
   "DEBUG_PROMPT": "Other functions share buttons",
   "DEBUG_FIX_CHARMSLOTS": "Fix charmslots used",
   "MM_MAX_HEALTH_BASE": "Maximum Mask Count",
+  "MM_SILK_MAX": "Silk Spool Count",
   "MM_NAIL_UPGRADES": "Needle Level",
   "MM_KNIGHT_NAIL_UPGRADES": "Nail Level",
   "MM_BOSSRUSH_MODE": "BR Mode",
