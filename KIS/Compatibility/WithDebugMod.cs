@@ -190,7 +190,7 @@ namespace KIS.Compatibility
         public static bool Debug_Knight_PlayerData_TakeHealth_Prefix(Knight.PlayerData __instance, ref int amount)
         {
             if (!KnightInSilksong.IsKnight) return true;
-            DebugMod.Helpers.ModHooks.PlayerData_TakeHealth(ref amount);
+            // DebugMod.Helpers.ModHooks.PlayerData_TakeHealth(ref amount);
             return true;
         }
 
