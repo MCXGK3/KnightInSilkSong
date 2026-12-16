@@ -18,8 +18,9 @@ namespace KIS.Compatibility
         static Knight.PlayerData pd => Knight.PlayerData.instance;
         static Knight.HeroController hc => Knight.HeroController.instance;
         private static PlayMakerFSM _refKnightSlash;
-        internal static PlayMakerFSM RefKnightSlash => _refKnightSlash != null ? _refKnightSlash : (_refKnightSlash = hc?.transform.Find("Attacks/Slash").GetComponent<PlayMakerFSM>());
+        internal static PlayMakerFSM RefKnightSlash => _refKnightSlash != null ? _refKnightSlash : (_refKnightSlash = hc?.transform.Find("Attacks/Slash")?.GetComponent<PlayMakerFSM>());
         public static bool infinite_jump = false;
+        private static bool _wasDebugInvincible = false;
 
 
         public void Init()
@@ -73,6 +74,21 @@ namespace KIS.Compatibility
 
         public void Update()
         {
+            bool debugInvincible = DebugMod.DebugMod.Invincible;
+            if (pd != null)
+            {
+                if (debugInvincible)
+                {
+                    pd.isInvincible = true;
+                    _wasDebugInvincible = true;
+                }
+                else if (_wasDebugInvincible)
+                {
+                    pd.isInvincible = false;
+                    _wasDebugInvincible = false;
+                }
+            }
+
             if (!KnightInSilksong.IsKnight) return;
             if (DebugMod.DebugMod.noclip)
             {
@@ -81,23 +97,19 @@ namespace KIS.Compatibility
                     hc?.transform.position = DebugMod.DebugMod.noclipPos;
                     // hc.GetComponent<Rigidbody2D>().constraints |= RigidbodyConstraints2D.FreezePosition;
                 }
-                else
+                else if (hc != null)
                 {
                     DebugMod.DebugMod.noclipPos = hc.transform.position;
                     // hc.GetComponent<Rigidbody2D>().constraints &= ~RigidbodyConstraints2D.FreezePosition;
                 }
             }
-            if (DebugMod.DebugMod.infiniteSilk)
+            if (DebugMod.DebugMod.infiniteSilk && pd != null)
             {
                 if (pd.MPCharge < pd.maxMP)
                 {
-                    pd?.MPCharge = pd.maxMP;
+                    pd.MPCharge = pd.maxMP;
                     hc?.SoulGain();
                 }
-            }
-            if (DebugMod.DebugMod.playerInvincible)
-            {
-                pd?.isInvincible = true;
             }
             Knight.HeroBox.inactive = DebugMod.DebugMod.heroColliderDisabled;
             infinite_jump = PlayerData.instance?.infiniteAirJump ?? false;
@@ -190,7 +202,28 @@ namespace KIS.Compatibility
         public static bool Debug_Knight_PlayerData_TakeHealth_Prefix(Knight.PlayerData __instance, ref int amount)
         {
             if (!KnightInSilksong.IsKnight) return true;
-            // DebugMod.Helpers.ModHooks.PlayerData_TakeHealth(ref amount);
+
+            if (DebugMod.DebugMod.infiniteHP)
+            {
+                amount = 0;
+            }
+
+            if (DebugMod.DebugMod.settings.LoadSavestateOnDeath
+                && amount > 0
+                && __instance.health + __instance.healthBlue - amount <= 0
+                && SaveState.loadingSavestate == null
+                && SaveStateManager.GetQuickState().IsSet())
+            {
+                DebugMod.DebugMod.LogConsole("Lethal damage prevented, savestate loading");
+                static IEnumerator LoadQuickStateNextFrame()
+                {
+                    yield return null;
+                    SaveStateManager.LoadState(SaveStateManager.GetQuickState());
+                }
+                DebugMod.DebugMod.instance.StartCoroutine(LoadQuickStateNextFrame());
+                amount = 0;
+            }
+
             return true;
         }
 
@@ -306,8 +339,8 @@ namespace KIS.Compatibility
         [HarmonyPatch(typeof(BindableFunctions), nameof(BindableFunctions.KillSelf), MethodType.Normal)]
         public static bool BindableFunctions_KillSelf_Prefix()
         {
-            if (!KnightInSilksong.IsKnight) return false;
-            hc?.StartCoroutine(hc.Die());
+            if (!KnightInSilksong.IsKnight) return true;
+            if (hc != null) hc.StartCoroutine(hc.Die());
             return false;
         }
 
@@ -380,8 +413,8 @@ namespace KIS.Compatibility
             {
                 infoText.OnUpdate += () =>
                 {
-                    if (KnightInSilksong.IsKnight)
-                        infoText.Text = knight_info();
+                    if (!KnightInSilksong.IsKnight) return;
+                    infoText.Text = (hc == null || pd == null) ? string.Empty : knight_info();
                 };
             }
             void KnightBool(Func<bool> knight_info) => KnightInfo(() => InfoPanel.GetStringForBool(knight_info()));
@@ -406,7 +439,14 @@ namespace KIS.Compatibility
                     break;
                 case "INFOPANEL_NEEDLEBASE":
                     KnightLabel(labelText.Text, LangKey.DEBUG_NAIL_BASE.Localize());
-                    KnightInfo(() => RefKnightSlash.FsmVariables.GetFsmInt("damageDealt").Value + " (Flat " + PlayerData.instance.nailDamage + ", x" + RefKnightSlash.FsmVariables.GetFsmFloat("Multiplier").Value + ")");
+                    KnightInfo(() =>
+                    {
+                        var slash = RefKnightSlash;
+                        if (slash == null) return string.Empty;
+                        int damageDealt = slash.FsmVariables.GetFsmInt("damageDealt")?.Value ?? 0;
+                        float multiplier = slash.FsmVariables.GetFsmFloat("Multiplier")?.Value ?? 1f;
+                        return $"{damageDealt} (Flat {pd.nailDamage}, x{multiplier})";
+                    });
                     break;
                 case "INFOPANEL_HEALTH":
                     KnightInfo(() => $"{pd.health} / {pd.maxHealth}");
