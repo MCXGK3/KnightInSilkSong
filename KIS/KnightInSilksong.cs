@@ -261,6 +261,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
                 fsm.SendEvent("DREAM");
             }
         });
+        death.ChangeTransition("WP Check", "FINISHED", "Wait for HeroController");
 
         GameObject centre = new GameObject("Centre");
         centre.transform.SetParent(KnightController.transform, false);

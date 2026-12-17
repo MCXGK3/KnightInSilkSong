@@ -77,15 +77,39 @@ public class Patch_Knight_HeroController_TakeDamage : GeneralPatch
         return true;
     }
 }
-[HarmonyPatch(typeof(Knight.HeroController), "Die", MethodType.Enumerator)]
+[HarmonyPatch(typeof(Knight.HeroController), "Die", MethodType.Normal)]
 public class Patch_Knight_HeroController_Die : GeneralPatch
 {
     public static bool Prefix(Knight.HeroController __instance)
     {
-        "Try Dead".LogInfo();
-        HeroController.instance.cState.dead = true;
-        GameManager.instance.StartCoroutine(HeroController.instance.Die(false, HeroController.DeathTypes.Normal));
-        "Try Dead".LogInfo();
+        if (!KnightInSilksong.IsKnight || __instance.cState.dead)
+        {
+            return true;
+        }
+
+        if (GameManager.instance != null && GameManager.instance.IsMemoryScene())
+        {
+            var pd = PlayerData.instance;
+            if (pd != null)
+            {
+                if (!string.IsNullOrEmpty(pd.nonLethalRespawnMarker))
+                {
+                    pd.tempRespawnMarker = pd.nonLethalRespawnMarker;
+                    pd.nonLethalRespawnMarker = null;
+                }
+                if (pd.nonLethalRespawnType != 0)
+                {
+                    pd.tempRespawnType = pd.nonLethalRespawnType;
+                    pd.nonLethalRespawnType = 0;
+                }
+                if (!string.IsNullOrEmpty(pd.nonLethalRespawnScene))
+                {
+                    pd.tempRespawnScene = pd.nonLethalRespawnScene;
+                    pd.nonLethalRespawnScene = null;
+                }
+            }
+        }
+
         return true;
     }
 }
