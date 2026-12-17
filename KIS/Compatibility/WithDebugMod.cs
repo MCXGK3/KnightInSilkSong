@@ -16,7 +16,7 @@ namespace KIS.Compatibility
         public string ModId => DebugMod.DebugMod.Id;
 
         static Knight.PlayerData pd => Knight.PlayerData.instance;
-        static Knight.HeroController hc => Knight.HeroController.instance;
+        static Knight.HeroController hc => Knight.HeroController.UnsafeInstance;
         private static PlayMakerFSM _refKnightSlash;
         internal static PlayMakerFSM RefKnightSlash => _refKnightSlash != null ? _refKnightSlash : (_refKnightSlash = hc?.transform.Find("Attacks/Slash")?.GetComponent<PlayMakerFSM>());
         public static bool infinite_jump = false;
@@ -90,18 +90,19 @@ namespace KIS.Compatibility
                 }
             }
 
+            var knight = hc;
             bool shouldFreezeKnight = KnightInSilksong.IsKnight
                 && DebugMod.DebugMod.noclip
-                && hc != null
-                && hc.transitionState == GlobalEnums.HeroTransitionState.WAITING_TO_TRANSITION
+                && knight != null
+                && knight.transitionState == GlobalEnums.HeroTransitionState.WAITING_TO_TRANSITION
                 && SaveState.loadingSavestate == null;
 
-            if (hc != null)
+            if (knight != null)
             {
                 if (shouldFreezeKnight)
                 {
-                    hc.transform.position = DebugMod.DebugMod.noclipPos;
-                    var rb = hc.GetComponent<Rigidbody2D>();
+                    knight.transform.position = DebugMod.DebugMod.noclipPos;
+                    var rb = knight.GetComponent<Rigidbody2D>();
                     if (rb != null)
                     {
                         rb.constraints |= RigidbodyConstraints2D.FreezePosition;
@@ -113,7 +114,7 @@ namespace KIS.Compatibility
                 {
                     if (_wasNoclipFrozen)
                     {
-                        var rb = hc.GetComponent<Rigidbody2D>();
+                        var rb = knight.GetComponent<Rigidbody2D>();
                         if (rb != null)
                         {
                             rb.constraints &= ~RigidbodyConstraints2D.FreezePosition;
@@ -122,9 +123,13 @@ namespace KIS.Compatibility
                     }
                     if (KnightInSilksong.IsKnight && DebugMod.DebugMod.noclip)
                     {
-                        DebugMod.DebugMod.noclipPos = hc.transform.position;
+                        DebugMod.DebugMod.noclipPos = knight.transform.position;
                     }
                 }
+            }
+            else if (_wasNoclipFrozen)
+            {
+                _wasNoclipFrozen = false;
             }
 
             if (!KnightInSilksong.IsKnight) return;
