@@ -21,11 +21,12 @@ namespace KIS.Compatibility
         internal static PlayMakerFSM RefKnightSlash => _refKnightSlash != null ? _refKnightSlash : (_refKnightSlash = hc?.transform.Find("Attacks/Slash")?.GetComponent<PlayMakerFSM>());
         public static bool infinite_jump = false;
         private static bool _wasDebugInvincible = false;
+        private static bool _wasNoclipFrozen = false;
 
 
         public void Init()
         {
-            DebugMod.DebugMod.Log("Debug Mod detected KIS, initializing compatibility.");
+            KnightInSilksong.logger.LogInfo("Debug Mod detected KIS, initializing compatibility.");
 
             KnightInSilksong.Instance.self_hormony.PatchAll(typeof(WithDebugMod));
 
@@ -89,20 +90,44 @@ namespace KIS.Compatibility
                 }
             }
 
-            if (!KnightInSilksong.IsKnight) return;
-            if (DebugMod.DebugMod.noclip)
+            bool shouldFreezeKnight = KnightInSilksong.IsKnight
+                && DebugMod.DebugMod.noclip
+                && hc != null
+                && hc.transitionState == GlobalEnums.HeroTransitionState.WAITING_TO_TRANSITION
+                && SaveState.loadingSavestate == null;
+
+            if (hc != null)
             {
-                if (hc?.transitionState == GlobalEnums.HeroTransitionState.WAITING_TO_TRANSITION && SaveState.loadingSavestate == null)
+                if (shouldFreezeKnight)
                 {
-                    hc?.transform.position = DebugMod.DebugMod.noclipPos;
-                    // hc.GetComponent<Rigidbody2D>().constraints |= RigidbodyConstraints2D.FreezePosition;
+                    hc.transform.position = DebugMod.DebugMod.noclipPos;
+                    var rb = hc.GetComponent<Rigidbody2D>();
+                    if (rb != null)
+                    {
+                        rb.constraints |= RigidbodyConstraints2D.FreezePosition;
+                        rb.linearVelocity = Vector2.zero;
+                    }
+                    _wasNoclipFrozen = true;
                 }
-                else if (hc != null)
+                else
                 {
-                    DebugMod.DebugMod.noclipPos = hc.transform.position;
-                    // hc.GetComponent<Rigidbody2D>().constraints &= ~RigidbodyConstraints2D.FreezePosition;
+                    if (_wasNoclipFrozen)
+                    {
+                        var rb = hc.GetComponent<Rigidbody2D>();
+                        if (rb != null)
+                        {
+                            rb.constraints &= ~RigidbodyConstraints2D.FreezePosition;
+                        }
+                        _wasNoclipFrozen = false;
+                    }
+                    if (KnightInSilksong.IsKnight && DebugMod.DebugMod.noclip)
+                    {
+                        DebugMod.DebugMod.noclipPos = hc.transform.position;
+                    }
                 }
             }
+
+            if (!KnightInSilksong.IsKnight) return;
             if (DebugMod.DebugMod.infiniteSilk && pd != null)
             {
                 if (pd.MPCharge < pd.maxMP)
@@ -120,6 +145,11 @@ namespace KIS.Compatibility
         {
             if (!KnightInSilksong.IsKnight) return;
             state.data.customData["KIS.KnightPd"] = JsonUtility.ToJson(pd);
+            if (hc != null)
+            {
+                state.data.facingRight = hc.cState.facingRight;
+                state.data.facingLeft = !hc.cState.facingRight;
+            }
         }
 
         private static void AfterLoad(SaveState state)
@@ -131,6 +161,8 @@ namespace KIS.Compatibility
             JsonUtility.FromJsonOverwrite(statePdJson, pd);
 
             hc.transform.position = state.data.savePos;
+            if (state.data.facingRight) hc.FaceRight();
+            else if (state.data.facingLeft) hc.FaceLeft();
 
             var hud = KnightInSilksong.Instance.hud_instance.gameObject;
             FSMUtility.SendEventToGameObject(hud, "HERO LEAVE", true);
@@ -214,7 +246,7 @@ namespace KIS.Compatibility
                 && SaveState.loadingSavestate == null
                 && SaveStateManager.GetQuickState().IsSet())
             {
-                DebugMod.DebugMod.LogConsole("Lethal damage prevented, savestate loading");
+                KnightInSilksong.logger.LogInfo("Lethal damage prevented, savestate loading");
                 static IEnumerator LoadQuickStateNextFrame()
                 {
                     yield return null;
@@ -336,6 +368,20 @@ namespace KIS.Compatibility
             return true;
         }
         [HarmonyPrefix]
+        [HarmonyPatch(typeof(BindableFunctions), nameof(BindableFunctions.SelfDamage), MethodType.Normal)]
+        public static bool BindableFunctions_SelfDamage_Prefix()
+        {
+            if (!KnightInSilksong.IsKnight) return true;
+            if (pd == null || hc == null) return false;
+            if (pd.health <= 0 || hc.cState.dead || !GameManager.instance.IsGameplayScene() || hc.cState.recoiling || hc.cState.invulnerable)
+            {
+                return false;
+            }
+            hc.TakeDamage(hc.gameObject, GlobalEnums.CollisionSide.other, 1, 1);
+            return false;
+        }
+
+        [HarmonyPrefix]
         [HarmonyPatch(typeof(BindableFunctions), nameof(BindableFunctions.KillSelf), MethodType.Normal)]
         public static bool BindableFunctions_KillSelf_Prefix()
         {
@@ -455,6 +501,17 @@ namespace KIS.Compatibility
                     KnightLabel(labelText.Text, LangKey.DEBUG_SOUL.Localize());
                     KnightT(() => (pd.MPCharge + pd.MPReserve));
                     break;
+                case "INFOPANEL_TRANSITIONSTATE":
+                    KnightInfo(() => hc.transitionState switch
+                    {
+                        GlobalEnums.HeroTransitionState.WAITING_TO_TRANSITION => string.Format(DebugMod.Helpers.Localization.Get("INFOPANEL_TRANSITIONSTATE_DONEFORMAT"), Math.Round(DebugMod.DebugMod.GetLoadTime(), 2)),
+                        GlobalEnums.HeroTransitionState.EXITING_SCENE => DebugMod.Helpers.Localization.Get("INFOPANEL_TRANSITIONSTATE_EXITING"),
+                        GlobalEnums.HeroTransitionState.WAITING_TO_ENTER_LEVEL => DebugMod.Helpers.Localization.Get("INFOPANEL_TRANSITIONSTATE_WAITINGTOENTER"),
+                        GlobalEnums.HeroTransitionState.ENTERING_SCENE => DebugMod.Helpers.Localization.Get("INFOPANEL_TRANSITIONSTATE_ENTERING"),
+                        GlobalEnums.HeroTransitionState.DROPPING_DOWN => DebugMod.Helpers.Localization.Get("INFOPANEL_TRANSITIONSTATE_DROPPINGDOWN"),
+                        _ => DebugMod.Helpers.Localization.Get("INFOPANEL_UNKNOWN"),
+                    });
+                    break;
                 case "INFOPANEL_ATTACKING":
                     KnightBool(() => hc.cState.attacking);
                     break;
@@ -481,6 +538,14 @@ namespace KIS.Compatibility
                     KnightLabel(labelText.Text, LangKey.DEBUG_SUPERDASHING.Localize());
                     KnightBool(() => hc.cState.superDashing);
                     break;
+                case "INFOPANEL_WALLSTATES":
+                    KnightInfo(() =>
+                        (hc.touchingWallL ? "<" : "‒") +
+                        (hc.cState.touchingWall ? "T" : "‒") +
+                        (hc.wallLocked ? "L" : "‒") +
+                        (hc.cState.wallSliding ? "S" : "‒") +
+                        (hc.touchingWallR ? ">" : "‒"));
+                    break;
                 case "INFOPANEL_CANCAST":
                     KnightBool(() => hc.CanCast());
                     break;
@@ -499,6 +564,9 @@ namespace KIS.Compatibility
                     break;
                 case "INFOPANEL_CONTROLRELINQUISHED":
                     KnightBool(() => hc.controlReqlinquished);
+                    break;
+                case "INFOPANEL_HEROPAUSED":
+                    KnightBool(() => hc.cState.isPaused);
                     break;
                 case "INFOPANEL_ATBENCH":
                     KnightBool(() => pd.atBench);

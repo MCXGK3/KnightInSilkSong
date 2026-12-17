@@ -120,7 +120,10 @@ class Patch_PlayerData_SetInt : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
-            Knight.PlayerData.instance.SetInt(intName, value);
+            if (intName != nameof(Knight.PlayerData.healthBlue))
+            {
+                Knight.PlayerData.instance.SetInt(intName, value);
+            }
             SyncManager.Instance.H2KSyncData(intName);
         }
     }
