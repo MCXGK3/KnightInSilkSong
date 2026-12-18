@@ -90,18 +90,7 @@ class PatchDoMethodCall : GeneralPatch
     }
     public static void WarpToDreamGate(GameManager gm)
     {
-        gm.entryGateName = "dreamGate";
-        gm.targetScene = Knight.PlayerData.instance.GetString("dreamGateScene");
-        gm.entryDelay = 0f;
-        gm.cameraCtrl.FreezeInPlace(false);
-        gm.BeginSceneTransition(new GameManager.SceneLoadInfo
-        {
-            AlwaysUnloadUnusedAssets = true,
-            EntryGateName = "dreamGate",
-            PreventCameraFadeOut = true,
-            SceneName = Knight.PlayerData.instance.GetString("dreamGateScene"),
-            Visualization = GameManager.SceneLoadVisualizations.ThreadMemory
-        });
+        DreamGateManager.WarpToDreamGate(gm);
     }
 
     private static void Modified_DoMethodCall(CallMethodProper __instance)

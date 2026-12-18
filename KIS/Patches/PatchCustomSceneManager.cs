@@ -14,5 +14,6 @@ public class Patch_CustomSceneManager_Start : GeneralPatch
     }
     public static void Postfix(CustomSceneManager __instance)
     {
+        DreamGateManager.OnSceneStarted();
     }
 }

@@ -20,7 +20,14 @@ public class Patch_GameManager_PositionHeroAtSceneEntrance : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
-            Knight.HeroController.instance.transform.position = HeroController.instance.transform.position;
+            if (__instance.entryGateName == "dreamGate" && DreamGateManager.IsPendingKnightWarp)
+            {
+                DreamGateManager.PositionHeroAtDreamGate();
+            }
+            else
+            {
+                Knight.HeroController.instance.transform.position = HeroController.instance.transform.position;
+            }
             // Knight.HeroController.instance.RegainControl();
         }
     }
