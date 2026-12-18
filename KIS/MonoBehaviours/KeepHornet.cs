@@ -63,10 +63,22 @@ internal class KeepHornet : MonoBehaviour
     }
     private void OnDisable()
     {
-        var box = Hornet.GetComponent<BoxCollider2D>();
+        var hornet = HeroController.UnsafeInstance;
+        if (hornet == null) return;
+
+        var box = hornet.GetComponent<BoxCollider2D>();
         box.offset = offset;
         box.size = boxSize;
-        Hornet.GetComponent<HeroWaterController>().enabled = true;
-        Hornet.transform.SetScale2D(new((Hornet.transform.GetScaleX() > 0 ? 1 : -1) * scale.x, scale.y));
+        hornet.GetComponent<HeroWaterController>().enabled = true;
+
+        var knight = Knight.HeroController.SilentInstance;
+        bool facingRight = knight != null ? knight.cState.facingRight : hornet.transform.GetScaleX() < 0f;
+        hornet.transform.SetScale2D(new((facingRight ? -1f : 1f) * scale.x, scale.y));
+        hornet.cState.facingRight = facingRight;
+        if (hornet.animCtrl != null)
+        {
+            hornet.animCtrl.wasFacingRight = facingRight;
+            hornet.animCtrl.wasFacingRightWhenStopped = facingRight;
+        }
     }
 }
