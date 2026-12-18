@@ -250,9 +250,14 @@ public class Patch_HeroController_EnterSceneDreamGate : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
-            Knight.HeroController.instance.EnterSceneDreamGate();
-            HeroController.instance.gameObject.GetComponent<MeshRenderer>().enabled = false;
-            PlayMakerFSM.BroadcastEvent("LEVEL LOADED");
+            if (DreamGateManager.IsPendingKnightWarp)
+            {
+                DreamGateManager.OnEnterSceneDreamGate();
+            }
+            else
+            {
+                DreamGateManager.OnExternalDreamGateEnter(__instance);
+            }
         }
         return true;
     }

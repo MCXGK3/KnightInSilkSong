@@ -143,7 +143,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
     }
     internal void ToggleKnight()
     {
-        if (!GameManager.instance.IsGameplayScene())
+        if (!GameManager.instance.IsGameplayScene() || DreamGateManager.IsWarping)
         {
             return;
         }
@@ -207,6 +207,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
             DialogueBox._instance.hudFSM = hud_instance.LocateMyFSM("Slide Out");
         }
         KISHelper.ApplyKnightScale(KnightController);
+        DreamGateManager.CleanupDreamVisuals();
         ProgressionManager.setup();
         OnToggleKnight?.Invoke(iskight);
 
@@ -290,6 +291,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
             fsm.GetVariable<FsmGameObject>("Thread").Value ??= HeroController.instance.gameObject.FindGameObjectInChildren("Harpoon Needle").FindGameObjectInChildren("Thread");
         });
         // hitbox.LocateMyFSM("Send Event").AddAction("Send Event", new SendDreamImpact());
+        DreamGateManager.SetupKnight(KnightController.gameObject);
 
     }
     internal void DisableOriHud()
