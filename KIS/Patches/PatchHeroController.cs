@@ -167,25 +167,35 @@ public class Patch_HeroController_LeaveScene : GeneralPatch
 [HarmonyPatch(typeof(HeroController), nameof(HeroController.EnterScene), MethodType.Normal)]
 public class Patch_HeroController_EnterScene : GeneralPatch
 {
-    public static bool Prefix(HeroController __instance, TransitionPoint enterGate, float delayBeforeEnter)
+    public static bool Prefix(HeroController __instance, TransitionPoint enterGate, float delayBeforeEnter, bool enterSkip)
     {
         if (KnightInSilksong.IsKnight)
         {
-            if (Knight.HeroController.instance.cState.superDashing)
-            {
-                Knight.HeroController.instance.SetSuperDashExit();
-            }
-            if (Knight.HeroController.instance.cState.spellQuake)
-            {
-                Knight.HeroController.instance.SetQuakeExit();
-            }
             var knight = Knight.HeroController.instance;
+            if (knight.cState.superDashing)
+            {
+                knight.SetSuperDashExit();
+            }
+            if (knight.cState.spellQuake)
+            {
+                knight.SetQuakeExit();
+            }
             var position = enterGate.GetGatePosition();
             // Bottom entrances need Hornet's horizontal reach to clear the return trigger.
             if (position == GatePosition.bottom)
                 knight.SPEED_TO_ENTER_SCENE_HOR = __instance.SPEED_TO_ENTER_SCENE_HOR;
 
-            GameManager.instance.StartCoroutine(knight.EnterScene(enterGate, delayBeforeEnter));
+            if (enterSkip && (position == GatePosition.left || position == GatePosition.right))
+            {
+                GameManager.instance.StartCoroutine(EnterKnightHorizontalSkip(knight, enterGate, position == GatePosition.left ? 1f : -1f));
+            }
+            else
+            {
+                // Vanilla GatePosition.door waits 0.165s in EnterHeroSubFadeUp before exiting the door;
+                // Knight's door branch lacks that wait, causing it to finish ~165ms ahead of Hornet.
+                float knightDelay = position == GatePosition.door ? delayBeforeEnter + 0.165f : delayBeforeEnter;
+                GameManager.instance.StartCoroutine(knight.EnterScene(enterGate, knightDelay));
+            }
             position.LogInfo();
             "EnterScene Patch".LogInfo();
             PlayMakerFSM.BroadcastEvent("LEVEL LOADED");
@@ -194,6 +204,40 @@ public class Patch_HeroController_EnterScene : GeneralPatch
         }
         return true;
     }
+
+    private static IEnumerator EnterKnightHorizontalSkip(Knight.HeroController knight, TransitionPoint enterGate, float direction)
+    {
+        knight.IgnoreInputWithoutReset();
+        knight.ResetMotion();
+        knight.airDashed = false;
+        knight.doubleJumped = false;
+        knight.ResetHardLandingTimer();
+        knight.ResetAttacksDash();
+        knight.AffectedByGravity(false);
+        knight.sceneEntryGate = enterGate;
+        knight.SetState(ActorStates.no_input);
+        knight.transitionState = HeroTransitionState.WAITING_TO_ENTER_LEVEL;
+        knight.cState.transitioning = true;
+        knight.cState.onGround = true;
+        knight.enteringVertically = false;
+        knight.gatePosition = enterGate.GetGatePosition();
+
+        float x = enterGate.transform.position.x + enterGate.entryOffset.x;
+        float y = knight.FindGroundPointY(x + direction, enterGate.transform.position.y);
+        knight.transform.SetPosition2D(x, y);
+        if (direction > 0f) knight.FaceRight();
+        else knight.FaceLeft();
+
+        yield return new WaitForSeconds(0.165f);
+        if (!enterGate.customFade)
+            GameManager.instance.FadeSceneIn();
+
+        knight.transitionState = HeroTransitionState.ENTERING_SCENE;
+        float dx = knight.RUN_SPEED * direction * 0.33f;
+        knight.rb2d.MovePosition(knight.rb2d.position + new Vector2(dx, 0f));
+        knight.FinishedEnteringScene(setHazardMarker: true, preventRunBob: true);
+    }
+
     public static void Postfix(HeroController __instance, TransitionPoint enterGate, float delayBeforeEnter)
     {
 

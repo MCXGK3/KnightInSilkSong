@@ -265,3 +265,42 @@ public class Patch_Knight_HeroController_DoDoubleJump : GeneralPatch
             __instance.doubleJumped = false;
     }
 }
+[HarmonyPatch(typeof(Knight.HeroController), nameof(Knight.HeroController.FindGroundPoint), MethodType.Normal)]
+public class Patch_Knight_HeroController_FindGroundPoint : GeneralPatch
+{
+    private const int GroundLayerMask = (1 << (int)PhysLayers.TERRAIN) | (1 << (int)PhysLayers.HERO_DETECTOR);
+
+    public static bool Prefix(Knight.HeroController __instance, Vector2 startPoint, bool useExtended, ref Vector3 __result)
+    {
+        float distance = useExtended ? __instance.FIND_GROUND_POINT_DISTANCE_EXT : __instance.FIND_GROUND_POINT_DISTANCE;
+        if (!Helper.IsRayHittingNoTriggers(startPoint, Vector2.down, distance, GroundLayerMask, out var hit))
+        {
+            $"FindGroundPoint: Could not find ground point below {startPoint} (distance {distance}), falling back to startPoint.".LogWarning();
+            __result = new Vector3(startPoint.x, startPoint.y, __instance.transform.position.z);
+            return false;
+        }
+        __result = new Vector3(
+            hit.point.x,
+            hit.point.y + __instance.col2d.bounds.extents.y - __instance.col2d.offset.y + 0.01f,
+            __instance.transform.position.z);
+        return false;
+    }
+}
+[HarmonyPatch(typeof(Knight.HeroController), "FindGroundPointY", MethodType.Normal)]
+public class Patch_Knight_HeroController_FindGroundPointY : GeneralPatch
+{
+    private const int GroundLayerMask = (1 << (int)PhysLayers.TERRAIN) | (1 << (int)PhysLayers.HERO_DETECTOR);
+
+    public static bool Prefix(Knight.HeroController __instance, float x, float y, bool useExtended, ref float __result)
+    {
+        float distance = useExtended ? __instance.FIND_GROUND_POINT_DISTANCE_EXT : __instance.FIND_GROUND_POINT_DISTANCE;
+        if (!Helper.IsRayHittingNoTriggers(new Vector2(x, y), Vector2.down, distance, GroundLayerMask, out var hit))
+        {
+            $"FindGroundPointY: Could not find ground point below ({x},{y}) (distance {distance}), falling back to y.".LogWarning();
+            __result = y;
+            return false;
+        }
+        __result = hit.point.y + __instance.col2d.bounds.extents.y - __instance.col2d.offset.y + Physics2D.defaultContactOffset;
+        return false;
+    }
+}
