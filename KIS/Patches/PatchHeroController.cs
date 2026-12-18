@@ -29,16 +29,20 @@ public class Patch_HeroController_AffectedByGravity : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
-            if (Knight.HeroController.instance.transitionState != HeroTransitionState.WAITING_TO_ENTER_LEVEL && Knight.HeroController.instance.cState.swimming == false)
+            var knight = Knight.HeroController.instance;
+            if (knight.transitionState != HeroTransitionState.WAITING_TO_ENTER_LEVEL
+                && !knight.cState.swimming
+                && !knight.cState.superDashing
+                && !knight.exitedSuperDashing
+                && !knight.cState.spellQuake
+                && !knight.exitedQuake)
             {
-                if (Knight.HeroController.instance.gameObject.LocateMyFSM("Surface Water").ActiveStateName == "Inactive")
+                if (knight.gameObject.LocateMyFSM("Surface Water").ActiveStateName == "Inactive")
                 {
-                    Knight.HeroController.instance.AffectedByGravity(gravityApplies);
+                    knight.AffectedByGravity(gravityApplies);
                     ("AffectedByGravity Patch " + gravityApplies).LogInfo();
                 }
             }
-
-
         }
     }
 }
@@ -135,6 +139,16 @@ public class Patch_HeroController_LeaveScene : GeneralPatch
                 gate.LogInfo();
             }
             var knight = Knight.HeroController.instance;
+            if (knight.cState.superDashing)
+            {
+                knight.SetSuperDashExit();
+                if (knight.superDash != null)
+                    knight.superDash.SendEvent("LEAVING SCENE");
+            }
+            if (knight.cState.spellQuake)
+            {
+                knight.SetQuakeExit();
+            }
             knight.LeaveScene(gate);
             var surface = knight.gameObject.LocateMyFSM("Surface Water");
             if (surface && surface.ActiveStateName != "Inactive")
@@ -347,7 +361,12 @@ public class Patch_HeroController_AcceptInput : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
-            Knight.HeroController.instance.AcceptInput();
+            var knight = Knight.HeroController.instance;
+            if (!knight.cState.superDashing && !knight.exitedSuperDashing
+                && !knight.cState.spellQuake && !knight.exitedQuake)
+            {
+                knight.AcceptInput();
+            }
         }
     }
 }
