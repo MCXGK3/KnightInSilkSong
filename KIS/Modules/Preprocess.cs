@@ -117,15 +117,26 @@ internal class PreProcess : IModule
         KnightInSilksong.loaded_gos["Weaverling"].tag = "Weaverling";
         KnightInSilksong.loaded_gos["Knight Hatchling"].tag = "Knight Hatchling";
         KnightInSilksong.loaded_gos["Orbit Shield"].tag = "Orbit Shield";
+        SetIgnoreWaterSplash();
+    }
 
+    private void SetIgnoreWaterSplash()
+    {
+        string[] names =
+        {
+            "Spell Fluke",
+            "Spell Fluke Black",
+            "Spell Fluke Dung",
+            "Spell Fluke Dung Lv1",
+            "Spell Fluke Dung Lv2",
+            "Weaverling",
+        };
 
-
-
-
-
-
-
-
+        foreach (var name in names)
+        {
+            if (KnightInSilksong.loaded_gos.TryGetValue(name, out var go))
+                go.AddComponent<IgnoreWaterSplash>();
+        }
     }
 
     private void CheckShaders(Scene arg0, Scene arg1)
