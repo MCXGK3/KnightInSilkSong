@@ -142,6 +142,42 @@ public partial class KnightInSilksong : BaseUnityPlugin
         }
     }
 
+    private void SetupSpellAudio()
+    {
+        var spells = KnightController.gameObject.LocateMyFSM("Spell Control");
+        if (!spells) return;
+
+        // Hornet's object stays active for both characters. Let PlayMaker keep playing its own one-shots.
+        var spellAudio = new GameObject("Knight Spell Audio").AddComponent<AudioSource>();
+        spellAudio.playOnAwake = false;
+        spellAudio.transform.SetParent(HeroController.instance.transform, false);
+        var source = KnightController.GetComponent<AudioSource>();
+        spellAudio.outputAudioMixerGroup = source.outputAudioMixerGroup;
+        spellAudio.volume = source.volume;
+        spellAudio.pitch = source.pitch;
+        spellAudio.spatialBlend = source.spatialBlend;
+        spellAudio.minDistance = source.minDistance;
+        spellAudio.maxDistance = source.maxDistance;
+        spellAudio.rolloffMode = source.rolloffMode;
+        spellAudio.dopplerLevel = source.dopplerLevel;
+
+        foreach (var state in new[] { "Scream Antic1", "Scream Antic2", "Quake1 Land", "Q2 Land" })
+        {
+            foreach (var action in spells.GetActions<AudioPlay>(state))
+            {
+                if (action.oneShotClip?.Value is not AudioClip clip ||
+                    clip.name is not ("hero_scream_spell" or "hero_void_scream_spell"
+                        or "hero_quake_spell_impact" or "hero_void_quake_impact")) continue;
+                action.gameObject = new FsmOwnerDefault
+                {
+                    OwnerOption = OwnerDefaultOption.SpecifyGameObject,
+                    GameObject = new FsmGameObject { Value = spellAudio.gameObject }
+                };
+            }
+        }
+    }
+
+
     internal void PerformSwitch(bool toKnight, bool preserveMotion)
     {
         var hornet = HeroController.instance;
@@ -246,6 +282,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
         knight.GetComponent<Knight.HeroController>().hardLandingEffectPrefab = HeroController.instance.hardLandingEffectPrefab;
         knight.GetComponent<Knight.HeroController>().softLandingEffectPrefab = HeroController.instance.softLandingEffectPrefab;
         GameObject.Instantiate(knight);
+        SetupSpellAudio();
         // KnightController.gameObject.FindGameObjectInChildren("Attacks").Find("Slash").LocateMyFSM("damages_enemy").InsertCustomAction("Send Event", () => { "Send Event".LogInfo(); }, 0);
         KnightController.gameObject.FindGameObjectInChildren("Charm Effects").LocateMyFSM("Fury").AddCustomAction("Get Ref", (fsm) =>
         {
