@@ -247,6 +247,9 @@ public class Patch_Knight_HeroController_Update10 : GeneralPatch
         if (__instance.isGameplayScene)
         {
             __instance.OutOfBoundsCheck();
+            // First activation can restore interpolation after the platform handoff.
+            if (KnightInSilksong.IsKnight && __instance.transform.parent)
+                Patch_HeroPlatformStick.UpdateInterpolation(__instance);
         }
         KISHelper.ApplyKnightScale(__instance);
         if (__instance.transform.position.z != 0.004f)

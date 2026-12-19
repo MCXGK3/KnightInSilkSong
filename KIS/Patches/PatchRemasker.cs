@@ -34,7 +34,7 @@ internal class PatchRemasker : GeneralPatch
     }
 
     [HarmonyPostfix]
-    [HarmonyPatch(typeof(KnightInSilksong), nameof(KnightInSilksong.ToggleKnight))]
+    [HarmonyPatch(typeof(KnightInSilksong), nameof(KnightInSilksong.PerformSwitch))]
     private static void AfterToggle()
     {
         foreach (var mask in Object.FindObjectsByType<Remasker>(FindObjectsSortMode.None))

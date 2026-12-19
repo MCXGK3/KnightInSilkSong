@@ -59,7 +59,7 @@ public class Patch_GameManager_ReturnToMainMenu : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
-            KnightInSilksong.Instance.ToggleKnight();
+            KnightInSilksong.Instance.SetKnightActive(false);
             KnightInSilksong.return_to_main_menu = true;
             "return to Main Menu".LogInfo();
         }

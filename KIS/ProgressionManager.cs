@@ -189,7 +189,7 @@ public class ProgressionManager
         {
             // back to hornet
             if (KnightInSilksong.IsKnight)
-                KnightInSilksong.shouldToggleKnight = true;
+                KnightInSilksong.Instance.QueueStorySwitch(false);
 
             return true;
         }
@@ -209,7 +209,7 @@ public class ProgressionManager
         HeroController.instance.transform.position = new Vector2(50f, 30f);
 
 
-        KnightInSilksong.shouldToggleKnight = true;
+        KnightInSilksong.Instance.QueueStorySwitch(true);
     }
 
     private static void disableWeaknessCutscene()

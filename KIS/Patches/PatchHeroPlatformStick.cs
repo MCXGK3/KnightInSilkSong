@@ -4,6 +4,27 @@ using KIS;
 [HarmonyPatch]
 public class Patch_HeroPlatformStick : GeneralPatch
 {
+    // Keep the Knight's landing wait separate from Hornet's vanilla coroutine.
+    private static HeroPlatformStick waitingPlatform;
+    private static Coroutine landingWait;
+
+    private static void CancelLandingWait()
+    {
+        if (waitingPlatform && landingWait != null)
+            waitingPlatform.StopCoroutine(landingWait);
+        waitingPlatform = null;
+        landingWait = null;
+    }
+
+    internal static void SyncPlatform(Knight.HeroController knight, Transform parent)
+    {
+        CancelLandingWait();
+        if (!knight) return;
+        if (knight.transform.parent != parent)
+            knight.SetHeroParent(parent);
+        UpdateInterpolation(knight);
+    }
+
     [HarmonyPrefix]
     [HarmonyPatch(typeof(HeroPlatformStick), nameof(HeroPlatformStick.OnCollisionEnter2D), MethodType.Normal)]
     public static bool OnCollisionEnter2D_Prefix(HeroPlatformStick __instance, Collision2D collision)
@@ -31,11 +52,7 @@ public class Patch_HeroPlatformStick : GeneralPatch
         var component = gameObject.GetComponent<Knight.HeroController>();
         if ((bool)component && !(collision.GetSafeContact().Normal.y >= 0f))
         {
-            if (HeroPlatformStick._waitRoutine != null)
-            {
-                __instance.StopCoroutine(HeroPlatformStick._waitRoutine);
-                HeroPlatformStick._waitRoutine = null;
-            }
+            CancelLandingWait();
 
             if (component.cState.onGround)
             {
@@ -44,19 +61,29 @@ public class Patch_HeroPlatformStick : GeneralPatch
             }
             else
             {
-                HeroPlatformStick._waitRoutine = __instance.StartCoroutine(WaitForGrounded(__instance, component));
+                waitingPlatform = __instance;
+                landingWait = __instance.StartCoroutine(WaitForGrounded(__instance, component));
             }
         }
     }
     public static IEnumerator WaitForGrounded(HeroPlatformStick __instance, Knight.HeroController heroController)
     {
-        while (!heroController.cState.onGround)
+        while (__instance && __instance.isActiveAndEnabled && KnightInSilksong.IsKnight
+            && heroController && heroController.isActiveAndEnabled
+            && heroController == Knight.HeroController.UnsafeInstance)
         {
+            if (heroController.cState.onGround)
+            {
+                waitingPlatform = null;
+                landingWait = null;
+                __instance.wasInside = true;
+                __instance.Refresh();
+                yield break;
+            }
             yield return null;
         }
-
-        __instance.wasInside = true;
-        __instance.Refresh();
+        waitingPlatform = null;
+        landingWait = null;
     }
     [HarmonyPrefix]
     [HarmonyPatch(typeof(HeroPlatformStick), nameof(HeroPlatformStick.OnCollisionExit2D), MethodType.Normal)]
@@ -79,11 +106,7 @@ public class Patch_HeroPlatformStick : GeneralPatch
         GameObject gameObject = collision.gameObject;
         if (gameObject.layer == 9 && (bool)gameObject.GetComponent<Knight.HeroController>())
         {
-            if (HeroPlatformStick._waitRoutine != null)
-            {
-                __instance.StopCoroutine(HeroPlatformStick._waitRoutine);
-                HeroPlatformStick._waitRoutine = null;
-            }
+            if (waitingPlatform == __instance) CancelLandingWait();
 
             __instance.wasInside = false;
             __instance.Refresh();
@@ -91,16 +114,25 @@ public class Patch_HeroPlatformStick : GeneralPatch
     }
     [HarmonyPostfix]
     [HarmonyPatch(typeof(HeroPlatformStick), nameof(HeroPlatformStick.DoParent))]
-    static void OnDoParent(HeroPlatformStick __instance, HeroController heroController)
-    {
-        // if use `Interpolate`, the hero's running(and dashing) speed will be very very slow.
-        Knight.HeroController.instance.rb2d.interpolation = RigidbodyInterpolation2D.None;
-    }
+    static void OnDoParent() => OnPlatformChanged();
+
     [HarmonyPostfix]
     [HarmonyPatch(typeof(HeroPlatformStick), nameof(HeroPlatformStick.DoDeparent))]
-    static void OnDoDeParent(HeroPlatformStick __instance, HeroController heroController)
+    static void OnDoDeParent() => OnPlatformChanged();
+
+    static void OnPlatformChanged()
     {
-        Knight.HeroController.instance.rb2d.interpolation = RigidbodyInterpolation2D.Interpolate;
+        if (KnightInSilksong.IsKnight)
+            UpdateInterpolation(Knight.HeroController.SilentInstance);
     }
 
+    internal static void UpdateInterpolation(Knight.HeroController knight)
+    {
+        if (!knight || !knight.rb2d) return;
+        // Interpolating while attached slows running and dashing on moving platforms.
+        var mode = knight.transform.parent
+            ? RigidbodyInterpolation2D.None : RigidbodyInterpolation2D.Interpolate;
+        if (knight.rb2d.interpolation != mode)
+            knight.rb2d.interpolation = mode;
+    }
 }

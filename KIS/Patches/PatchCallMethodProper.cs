@@ -6,11 +6,19 @@ using KIS.Compatibility;
 [HarmonyPatch(typeof(CallMethodProper), "PreCache")]
 class PatchCallMethodProper : GeneralPatch
 {
+    internal static bool IsSoulOrbInit(CallMethodProper action) =>
+        action.methodName?.Value == nameof(Knight.HeroController.ClearMP)
+        && action.behaviour?.Value == nameof(HeroController)
+        && action.Fsm?.Name == "Soul Orb Control"
+        && action.State?.Name == "Init";
+
     public static bool Prefix(CallMethodProper __instance)
     {
-        // Log(__instance.fsm.name);
-        // Log(__instance.fsm.GameObject.name);
-        return true;
+        if (!IsSoulOrbInit(__instance)) return true;
+        __instance.component = Knight.HeroController.SilentInstance;
+        __instance.errorString = string.Empty;
+        __instance.DoCache(typeof(Knight.HeroController));
+        return false;
     }
 
     public static void Postfix(CallMethodProper __instance)
@@ -95,6 +103,19 @@ class PatchDoMethodCall : GeneralPatch
 
     private static void Modified_DoMethodCall(CallMethodProper __instance)
     {
+        if (PatchCallMethodProper.IsSoulOrbInit(__instance))
+        {
+            var knight = Knight.HeroController.SilentInstance;
+            if (knight)
+            {
+                __instance.component = knight;
+                knight.ClearMP();
+                // Re-enabling the same HUD after a character switch is not a new game.
+                __instance.Enabled = false;
+            }
+            __instance.Finish();
+            return;
+        }
 
         if (string.IsNullOrEmpty(__instance.behaviour.Value) || string.IsNullOrEmpty(__instance.methodName.Value))
         {
