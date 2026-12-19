@@ -160,7 +160,7 @@ namespace KIS.Compatibility
         private static void AfterLoad(SaveState state)
         {
             var stateIsKnight = state.data.customData.TryGetValue("KIS.KnightPd", out var statePdJson);
-            if (KnightInSilksong.IsKnight != stateIsKnight) KnightInSilksong.Instance.ToggleKnight();
+            KnightInSilksong.Instance.SetKnightActive(stateIsKnight);
             if (!stateIsKnight) return;
 
             JsonUtility.FromJsonOverwrite(statePdJson, pd);

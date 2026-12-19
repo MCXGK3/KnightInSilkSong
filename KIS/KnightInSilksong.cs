@@ -25,7 +25,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
     public GameObject hud_canvas = null;
     public static Dictionary<string, GameObject> loaded_gos = new();
     public static List<Material> loaded_mats = new();
-    Knight.HeroController KnightController => Knight.HeroController.instance;
+    Knight.HeroController KnightController => Knight.HeroController.SilentInstance;
     public GameObject hud_instance = null;
     private int pendingKnightBlueHealth;
     public GameObject charm = null;
@@ -56,7 +56,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
         }
     }
 
-    // maybe not the best way to do this
+    // Keep the legacy one-shot input flag for external callers.
     public static bool shouldToggleKnight = false;
 
     public SlotData current_data
@@ -141,19 +141,20 @@ public partial class KnightInSilksong : BaseUnityPlugin
             }
         }
     }
-    internal void ToggleKnight()
+
+    internal void PerformSwitch(bool toKnight, bool preserveMotion)
     {
-        if (!GameManager.instance.IsGameplayScene() || DreamGateManager.IsWarping)
-        {
-            return;
-        }
-        bool laststate = iskight;
-        iskight = !iskight;
-        if (laststate)
+        var hornet = HeroController.instance;
+        var motion = preserveMotion ? CaptureMotion(hornet) : default;
+        iskight = toKnight;
+        if (!toKnight)
         {
             pendingKnightBlueHealth = 0;
+            // IsKnight is already false, so detaching the Knight leaves Hornet on the platform.
+            Patch_HeroPlatformStick.SyncPlatform(KnightController, null);
             if (KnightController != null)
             {
+                EndKnightHit(KnightController);
                 KnightController.gameObject.SetActive(false);
                 hud_instance.SetActive(false);
                 HeroController.instance.GetComponent<MeshRenderer>().enabled = true;
@@ -188,6 +189,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
             else
             {
                 KnightController.gameObject.SetActive(true);
+
                 if (return_to_main_menu)
                 {
                     Traverse.Create(KnightController).Method("SetupGameRefs").GetValue();
@@ -195,6 +197,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
                     return_to_main_menu = false;
                 }
             }
+            Patch_HeroPlatformStick.SyncPlatform(KnightController, hornet.transform.parent);
             if (hud_instance == null)
             {
                 InstHud(charm_instance == null);
@@ -206,7 +209,10 @@ public partial class KnightInSilksong : BaseUnityPlugin
             DisableOriHud();
             DialogueBox._instance.hudFSM = hud_instance.LocateMyFSM("Slide Out");
         }
+        if (toKnight && preserveMotion)
+            KnightController.cState.facingRight = motion.facingRight;
         KISHelper.ApplyKnightScale(KnightController);
+        if (preserveMotion) ApplyMotion(hornet, motion);
         DreamGateManager.CleanupDreamVisuals();
         ProgressionManager.setup();
         OnToggleKnight?.Invoke(iskight);
@@ -347,11 +353,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
     private void Update()
     {
         if (pendingKnightBlueHealth > 0 && IsKnight) DeliverKnightBlueHealth();
-        if ((KeybindEnabled && Input.GetKeyDown(toggleButton.Value)) || shouldToggleKnight)
-        {
-            ToggleKnight();
-            shouldToggleKnight = false;
-        }
+        UpdateSwitchInput();
         if (HeroController.UnsafeInstance != null)
         {
             ProgressionManager.setProgression();
