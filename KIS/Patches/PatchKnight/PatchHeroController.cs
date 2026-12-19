@@ -67,10 +67,11 @@ public class Patch_Knight_HeroController_TakeDamage : GeneralPatch
 
                 hazardType = (int)HazardType.LAVA;
             }
-            else if (hazardType != 1 && hazardType != 8)
+            else if (hazardType != (int)HazardType.NON_HAZARD &&
+                     hazardType != (int)HazardType.ENEMY &&
+                     hazardType != (int)HazardType.EXPLOSION)
             {
                 hazardType = (int)HazardType.SPIKES;
-
             }
 
         }
