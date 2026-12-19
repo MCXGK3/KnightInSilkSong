@@ -1,3 +1,4 @@
+using GlobalEnums;
 using HutongGames.PlayMaker;
 using KIS;
 
@@ -9,6 +10,37 @@ internal sealed class KnightWaterController : MonoBehaviour
     private Rigidbody2D body;
     private PlayMakerFSM surface;
     private FsmFloat swimSpeed;
+
+    // ExitedWater can run on either side of the FSM's one-frame delay.
+    // Leave the handoff to "Regain Control", which also consumes SetStartWithJump.
+    internal bool ShouldSkipRegainControl(HeroController hornet)
+    {
+        if (!surface || !hornet.cState.swimming) return false;
+        if (surface.ActiveStateName == "Frame") return true;
+        return !knight.controlReqlinquished && knight.hero_state == ActorStates.airborne
+            && knight.cState.jumping;
+    }
+
+    internal static void ResumeKnightAnimation()
+    {
+        if (!KnightInSilksong.IsKnight) return;
+        var knight = Knight.HeroController.instance;
+        var water = knight.GetComponent<KnightWaterController>();
+        if (water && water.surface)
+        {
+            if (water.surface.ActiveStateName == "Frame") return;
+            if (water.surface.ActiveStateName == "Regain Control" ||
+                water.ShouldSkipRegainControl(HeroController.instance))
+            {
+                // StartControl would replace the FSM's Airborne clip with Idle.
+                var animation = knight.GetComponent<Knight.HeroAnimationController>();
+                animation.StartControlWithoutSettingState();
+                animation.UpdateState(knight.hero_state);
+                return;
+            }
+        }
+        knight.StartAnimationControl();
+    }
 
     private void Start()
     {

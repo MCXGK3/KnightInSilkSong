@@ -49,16 +49,12 @@ public class Patch_HeroController_AffectedByGravity : GeneralPatch
 [HarmonyPatch(typeof(HeroController), "RegainControl", typeof(bool))]
 public class Patch_HeroController_RegainControl : GeneralPatch
 {
-    public static bool Prefix(HeroController __instance, bool allowInput)
-    {
-        return true;
-    }
     public static void Postfix(HeroController __instance, bool allowInput)
     {
-        if (KnightInSilksong.IsKnight)
-        {
-            Knight.HeroController.instance.RegainControl();
-        }
+        if (!KnightInSilksong.IsKnight) return;
+        var knight = Knight.HeroController.instance;
+        var water = knight.GetComponent<KnightWaterController>();
+        if (!water || !water.ShouldSkipRegainControl(__instance)) knight.RegainControl();
     }
 }
 [HarmonyPatch(typeof(HeroController), "StopAnimationControl", MethodType.Normal)]
@@ -79,18 +75,7 @@ public class Patch_HeroController_StopAnimationControl : GeneralPatch
 [HarmonyPatch(typeof(HeroController), "StartAnimationControl", new Type[] { })]
 public class Patch_HeroController_StartAnimationControl : GeneralPatch
 {
-    public static bool Prefix(HeroController __instance)
-    {
-        return true;
-    }
-    public static void Postfix(HeroController __instance)
-    {
-        if (KnightInSilksong.IsKnight)
-        {
-            Knight.HeroController.instance.StartAnimationControl();
-
-        }
-    }
+    public static void Postfix() => KnightWaterController.ResumeKnightAnimation();
 }
 [HarmonyPatch(typeof(MonoBehaviour), "StartCoroutine", new Type[] { typeof(IEnumerator) })]
 public class Patch_MonoBehaviour_StartCoroutine : GeneralPatch
@@ -613,10 +598,7 @@ public class Patch_HeroController_StartAnimationControlToIdle : GeneralPatch
     }
     public static void Postfix(HeroController __instance)
     {
-        if (KnightInSilksong.IsKnight)
-        {
-            Knight.HeroController.instance.StartAnimationControl();
-        }
+        KnightWaterController.ResumeKnightAnimation();
     }
 }
 

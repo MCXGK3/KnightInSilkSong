@@ -9,10 +9,7 @@ public class Patch_HeroAnimationController_StartControl : GeneralPatch
     }
     public static void Postfix(HeroAnimationController __instance)
     {
-        if (KnightInSilksong.IsKnight)
-        {
-            Knight.HeroController.instance.GetComponent<Knight.HeroAnimationController>().StartControl();
-        }
+        KnightWaterController.ResumeKnightAnimation();
     }
 }
 [HarmonyPatch(typeof(HeroAnimationController), "StartControlToIdle", [typeof(bool)])]
@@ -24,10 +21,7 @@ public class Patch_HeroAnimationController_StartControlToIdle : GeneralPatch
     }
     public static void Postfix(HeroAnimationController __instance, bool forcePlay)
     {
-        if (KnightInSilksong.IsKnight)
-        {
-            Knight.HeroController.instance.GetComponent<Knight.HeroAnimationController>().StartControl();
-        }
+        KnightWaterController.ResumeKnightAnimation();
     }
 }
 [HarmonyPatch(typeof(HeroAnimationController), "StopControl", MethodType.Normal)]
