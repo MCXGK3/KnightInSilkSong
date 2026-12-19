@@ -51,6 +51,7 @@ public partial class KnightInSilksong
         phaseStarted = Time.time;
         waitingForRecoil = InRecoil();
         ClearActionQueues();
+        PlaySwitchEffect(!iskight);
     }
 
     private void UpdateSwitchInput()
@@ -83,6 +84,7 @@ public partial class KnightInSilksong
     private void CancelSwitch()
     {
         switchPhase = SwitchPhase.Idle;
+        StopSwitchEffect();
     }
 
     private void LateUpdate()
@@ -103,6 +105,7 @@ public partial class KnightInSilksong
             return;
         }
         waitingForRecoil = recoiling;
+        FollowSwitchTarget();
         float elapsed = Time.time - phaseStarted;
         if (switchPhase == SwitchPhase.Pending)
         {
@@ -114,6 +117,7 @@ public partial class KnightInSilksong
             if (elapsed < MinimumPending || availability == SwitchAvailability.Busy) return;
             switchPhase = SwitchPhase.Closing;
             phaseStarted = Time.time;
+            playingEffect?.Close();
             return;
         }
 
@@ -122,9 +126,13 @@ public partial class KnightInSilksong
             CancelSwitch();
             return;
         }
-        if (elapsed < ClosingDuration) return;
+        // Keep the same timing if the animation asset is missing, and bound a lost callback.
+        if (playingEffect == null && elapsed < ClosingDuration) return;
+        if (playingEffect != null && !playingEffect.Finished && elapsed < ClosingDuration * 2) return;
+        var effect = playingEffect;
         CancelSwitch();
         PerformSwitch(!iskight, preserveMotion: true);
+        effect?.PlayBurst();
     }
 
     private static bool RunningAction(PlayMakerFSM fsm) =>
