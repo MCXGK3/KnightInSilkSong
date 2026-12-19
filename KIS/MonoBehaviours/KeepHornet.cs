@@ -5,7 +5,6 @@ internal class KeepHornet : MonoBehaviour
     private Vector2 boxSize;
     private Vector2 boxOffset;
     private Rigidbody2D hornet_rb;
-    private Vector2 scale;
     internal static bool test = false;
 
     private void Awake()
@@ -22,10 +21,9 @@ internal class KeepHornet : MonoBehaviour
         var box = Hornet.GetComponent<BoxCollider2D>();
         offset = box.offset;
         boxSize = box.size;
-        scale = new(Math.Abs(Hornet.transform.GetScaleX()), Math.Abs(Hornet.transform.GetScaleY()));
         box.size = base.GetComponent<BoxCollider2D>().size;
         box.offset = base.GetComponent<BoxCollider2D>().offset;
-        Hornet.transform.SetScale2D(base.transform.localScale);
+        KISHelper.ApplyKnightScale(GetComponent<Knight.HeroController>());
         Hornet.GetComponent<HeroWaterController>().enabled = false;
         List<string> slashes = ["Slash", "AltSlash", "DownSlash", "UpSlash", "WallSlash"];
         foreach (var slash in slashes)
@@ -72,8 +70,9 @@ internal class KeepHornet : MonoBehaviour
         hornet.GetComponent<HeroWaterController>().enabled = true;
 
         var knight = Knight.HeroController.SilentInstance;
-        bool facingRight = knight != null ? knight.cState.facingRight : hornet.transform.GetScaleX() < 0f;
-        hornet.transform.SetScale2D(new((facingRight ? -1f : 1f) * scale.x, scale.y));
+        bool facingRight = knight != null ? knight.cState.facingRight : hornet.cState.facingRight;
+        // The platform may have changed since OnEnable. Restore Hornet's native world size.
+        KISHelper.SetWorldScale(hornet.transform, new(facingRight ? -1f : 1f, 1f));
         hornet.cState.facingRight = facingRight;
         if (hornet.animCtrl != null)
         {

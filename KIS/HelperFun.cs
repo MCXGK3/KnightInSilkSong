@@ -696,9 +696,18 @@ public static class KISHelper
     };
     public static void ApplyKnightScale(Knight.HeroController knight)
     {
-        if (knight == null) return;
+        if (knight == null || knight.cState == null) return;
 
-        var transform = knight.transform;
+        float facing = knight.cState.facingRight ? -1f : 1f;
+        Vector2 scale = new(facing * KnightInSilksong.knight_scaleX.Value, KnightInSilksong.knight_scaleY.Value);
+        SetWorldScale(knight.transform, scale);
+        var hornet = HeroController.UnsafeInstance;
+        if (KnightInSilksong.IsKnight && hornet != null)
+            SetWorldScale(hornet.transform, scale);
+    }
+
+    public static void SetWorldScale(Transform transform, Vector2 scale)
+    {
         var parent = transform.parent;
         var parentScale = parent ? parent.lossyScale : Vector3.one;
 
@@ -706,28 +715,13 @@ public static class KISHelper
             Mathf.Approximately(parentScale.y, 0f))
             return;
 
-        float facing = knight.cState.facingRight ? -1f : 1f;
-        Vector2 targetScale = new(
-            facing * KnightInSilksong.knight_scaleX.Value / parentScale.x,
-            KnightInSilksong.knight_scaleY.Value / parentScale.y
-        );
+        Vector2 targetScale = new(scale.x / parentScale.x, scale.y / parentScale.y);
 
         Vector3 current = transform.localScale;
         if (!Mathf.Approximately(current.x, targetScale.x) ||
             !Mathf.Approximately(current.y, targetScale.y))
         {
             transform.SetScale2D(targetScale);
-        }
-
-        var hornet = HeroController.UnsafeInstance;
-        if (KnightInSilksong.IsKnight && hornet != null && hornet.transform.parent == parent)
-        {
-            Vector3 hCurrent = hornet.transform.localScale;
-            if (!Mathf.Approximately(hCurrent.x, targetScale.x) ||
-                !Mathf.Approximately(hCurrent.y, targetScale.y))
-            {
-                hornet.transform.SetScale2D(targetScale);
-            }
         }
     }
 }
