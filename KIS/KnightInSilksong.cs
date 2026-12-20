@@ -255,6 +255,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
                 }
             }
             Patch_HeroPlatformStick.SyncPlatform(KnightController, hornet.transform.parent);
+            Patch_ParticleDamageHero_Start.EnsureAllInScene();
             if (hud_instance == null)
             {
                 InstHud(charm_instance == null);

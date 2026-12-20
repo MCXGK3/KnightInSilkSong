@@ -53,8 +53,11 @@ public class Patch_Knight_HeroController_FinishedEnteringScene : GeneralPatch
 public class Patch_Knight_HeroController_TakeDamage : GeneralPatch
 {
     public static HazardType last_hazard_type;
-    public static bool Prefix(Knight.HeroController __instance, GameObject go, CollisionSide damageSide, int damageAmount, ref int hazardType)
+    public static bool Prefix(Knight.HeroController __instance, GameObject go, CollisionSide damageSide, int damageAmount, ref int hazardType, ref int __state)
     {
+        __state = __instance?.playerData != null
+            ? __instance.playerData.health + __instance.playerData.healthBlue
+            : -1;
         if (KnightInSilksong.IsKnight)
         {
             last_hazard_type = (HazardType)hazardType;
@@ -76,6 +79,16 @@ public class Patch_Knight_HeroController_TakeDamage : GeneralPatch
 
         }
         return true;
+    }
+
+    public static void Postfix(Knight.HeroController __instance, GameObject go, int __state)
+    {
+        if (__state < 0 || !__instance || __instance.playerData == null || __instance.cState.dead) return;
+        int after = __instance.playerData.health + __instance.playerData.healthBlue;
+        if (after < __state && go && go.TryGetComponent<DamageHero>(out var damager))
+        {
+            KnightAcidMaggotController.ApplyAcidDamageProperties(damager);
+        }
     }
 }
 [HarmonyPatch(typeof(Knight.HeroController), "Die", MethodType.Normal)]
@@ -306,5 +319,13 @@ public class Patch_Knight_HeroController_FindGroundPointY : GeneralPatch
         }
         __result = hit.point.y + __instance.col2d.bounds.extents.y - __instance.col2d.offset.y + Physics2D.defaultContactOffset;
         return false;
+    }
+}
+[HarmonyPatch(typeof(Knight.HeroController), nameof(Knight.HeroController.AddHealth), MethodType.Normal)]
+public class Patch_Knight_HeroController_AddHealth : GeneralPatch
+{
+    public static bool Prefix(Knight.HeroController __instance)
+    {
+        return !KnightAcidMaggotController.TryConsumeMaggotOnFocusHeal(__instance);
     }
 }

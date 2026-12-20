@@ -113,6 +113,7 @@ internal class PreProcess : IModule
         knight.AddComponent<KeepHornet>();
         knight.AddComponent<KnightWaterController>();
         knight.AddComponent<KnightSaltController>();
+        knight.AddComponent<KnightAcidMaggotController>();
         knight.AddComponent<DreamHelper>();
 
 
