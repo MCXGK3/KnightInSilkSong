@@ -22,6 +22,7 @@ internal class PreProcess : IModule
     private Dictionary<string, string> material_shader_map;
     private Dictionary<string, Shader> shaders = new();
     public Sprite charm_icon;
+    internal AudioClip dreamImpactClip;
     public HashSet<AudioMixer> share_mixer_group = new();
 
 
@@ -35,6 +36,8 @@ internal class PreProcess : IModule
             material_shader_map = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
         }
         charm_icon = KnightInSilksong.Instance.hk.LoadAsset<Sprite>("GG_bound_charm_prompt");
+        // dream_damage is bundled as a dependency of the charm prefabs.
+        dreamImpactClip = Resources.FindObjectsOfTypeAll<AudioClip>().FirstOrDefault(clip => clip.name == "dream_damage");
         UnityEngine.SceneManagement.SceneManager.activeSceneChanged += CheckShaders;
         SSizeKnight();
         SSizeHud();

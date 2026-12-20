@@ -142,6 +142,27 @@ public partial class KnightInSilksong : BaseUnityPlugin
         }
     }
 
+    private void SetupKnightAudio()
+    {
+        var falling = KnightController.GetComponent<Knight.HeroAudioController>().falling;
+        falling.playOnAwake = false;
+        falling.Stop();
+
+        SetupSpellAudio();
+
+        const string fadeName = "KIS Cyclone Fade";
+        var arts = KnightController.gameObject.LocateMyFSM("Nail Arts");
+        var fade = arts.GetFirstActionOfType<iTweenMoveBy>("Cyclone End");
+        var player = arts.GetVariable<FsmGameObject>("Audio Player");
+        fade.id = fadeName;
+        // The clip can finish before the fade, especially after extra spins.
+        arts.AddCustomAction("Cyclone End", () =>
+        {
+            if (player.Value)
+                RecycleResetHandler.Add(player.Value, static (go, _) => iTween.StopByName(go, fadeName), null);
+        });
+    }
+
     private void SetupSpellAudio()
     {
         var spells = KnightController.gameObject.LocateMyFSM("Spell Control");
@@ -282,7 +303,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
         knight.GetComponent<Knight.HeroController>().hardLandingEffectPrefab = HeroController.instance.hardLandingEffectPrefab;
         knight.GetComponent<Knight.HeroController>().softLandingEffectPrefab = HeroController.instance.softLandingEffectPrefab;
         GameObject.Instantiate(knight);
-        SetupSpellAudio();
+        SetupKnightAudio();
         // KnightController.gameObject.FindGameObjectInChildren("Attacks").Find("Slash").LocateMyFSM("damages_enemy").InsertCustomAction("Send Event", () => { "Send Event".LogInfo(); }, 0);
         KnightController.gameObject.FindGameObjectInChildren("Charm Effects").LocateMyFSM("Fury").AddCustomAction("Get Ref", (fsm) =>
         {

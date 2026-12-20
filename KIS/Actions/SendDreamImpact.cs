@@ -41,6 +41,10 @@ public class SendDreamImpact : FsmStateAction
     }
     public void DoDreamImpact(GameObject safe)
     {
+        var clip = PreProcess.Instance.dreamImpactClip;
+        if (clip)
+            Knight.HeroController.instance.GetComponent<AudioSource>().PlayOneShot(clip);
+
         int amount = Knight.PlayerData.instance.equippedCharm_30 ? 66 : 33;
         Knight.HeroController.instance.AddMPCharge(amount);
         Recoil recoil = safe.GetComponent<Recoil>();
