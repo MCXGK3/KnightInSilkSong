@@ -304,6 +304,13 @@ public partial class KnightInSilksong : BaseUnityPlugin
         knight.GetComponent<Knight.HeroController>().softLandingEffectPrefab = HeroController.instance.softLandingEffectPrefab;
         GameObject.Instantiate(knight);
         SetupKnightAudio();
+
+        var arts = KnightController.gameObject.LocateMyFSM("Nail Arts");
+        arts.AddCustomAction("G Slash", HeroController.instance.ClearSaltHit);
+        arts.AddCustomAction("Dash Slash", HeroController.instance.ClearSaltHit);
+        // Cyclone extensions prolong the same attack.
+        arts.AddCustomAction("Activate Slash", HeroController.instance.ClearSaltHit);
+
         // KnightController.gameObject.FindGameObjectInChildren("Attacks").Find("Slash").LocateMyFSM("damages_enemy").InsertCustomAction("Send Event", () => { "Send Event".LogInfo(); }, 0);
         KnightController.gameObject.FindGameObjectInChildren("Charm Effects").LocateMyFSM("Fury").AddCustomAction("Get Ref", (fsm) =>
         {
