@@ -706,4 +706,29 @@ public class Patch_HeroController_DamageSelf : GeneralPatch
     {
     }
 }
+[HarmonyPatch(typeof(HeroController), nameof(HeroController.TakeSilk), new[] { typeof(int), typeof(SilkSpool.SilkTakeSource) })]
+public class Patch_HeroController_TakeSilk : GeneralPatch
+{
+    public static void Postfix(int amount)
+    {
+        if (KnightInSilksong.IsKnight && amount > 0)
+        {
+            KnightAcidMaggotController.DrainSoulForSilk(amount);
+        }
+    }
+}
+[HarmonyPatch(typeof(HeroController), nameof(HeroController.ApplyTagDamage), MethodType.Normal)]
+public class Patch_HeroController_ApplyTagDamage : GeneralPatch
+{
+    public static bool Prefix(DamageTag.DamageTagInstance damageTagInstance, ref bool __result)
+    {
+        var tag = damageTagInstance;
+        if (KnightInSilksong.IsKnight && tag.specialDamageType != DamageTag.SpecialDamageTypes.Frost)
+        {
+            __result = KnightAcidMaggotController.ApplyTagDamageToKnight(tag);
+            return false;
+        }
+        return true;
+    }
+}
 
