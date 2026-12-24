@@ -1,5 +1,36 @@
 using KIS;
 using GlobalEnums;
+using System.Reflection.Emit;
+
+[HarmonyPatch(typeof(Knight.HeroController), "CheckStillTouchingWall")]
+public class Patch_HeroController_CheckStillTouchingWall : GeneralPatch
+{
+    private static NonSlider GetActiveNonSlider(Component component)
+    {
+        var nonSlider = component.GetComponent<NonSlider>();
+        return nonSlider && nonSlider.IsActive ? nonSlider : null;
+    }
+
+    static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        var getComponent = AccessTools.Method(typeof(Component), nameof(Component.GetComponent),
+            Type.EmptyTypes, new[] { typeof(NonSlider) });
+        var replacement = AccessTools.Method(typeof(Patch_HeroController_CheckStillTouchingWall),
+            nameof(GetActiveNonSlider));
+        int count = 0;
+        foreach (var instruction in instructions)
+        {
+            if (instruction.Calls(getComponent))
+            {
+                instruction.opcode = OpCodes.Call;
+                instruction.operand = replacement;
+                count++;
+            }
+            yield return instruction;
+        }
+        if (count != 3) $"Expected 3 Knight wall probes, found {count}".LogError();
+    }
+}
 
 [HarmonyPatch(typeof(Knight.HeroController), "LocateSpawnPoint", MethodType.Normal)]
 public class Patch_HeroController_LocateSpawnPoint : GeneralPatch
