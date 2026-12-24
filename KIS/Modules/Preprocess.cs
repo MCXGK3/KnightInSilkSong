@@ -121,13 +121,29 @@ internal class PreProcess : IModule
         KnightInSilksong.loaded_gos["Knight Hatchling"].tag = "Knight Hatchling";
         KnightInSilksong.loaded_gos["Orbit Shield"].tag = "Orbit Shield";
 
-        // Keep pooled fireballs inactive until Spawn sets their position.
-        foreach (var name in new[] { "Fireball Top", "Fireball2 Top", "Fireball", "Fireball2 Spiral" })
-        {
-            KnightInSilksong.loaded_gos[name].SetActive(false);
-        }
-
+        SetInactivePoolPrefabs();
         SetIgnoreWaterSplash();
+    }
+
+    private void SetInactivePoolPrefabs()
+    {
+        // Prevent spell and audio FSMs from running during pool creation.
+        string[] names =
+        {
+            "Fireball Top",
+            "Fireball2 Top",
+            "Fireball",
+            "Fireball2 Spiral",
+            "Knight Acid Death",
+            "Knight Spike Death",
+            "Dung Explosion",
+        };
+
+        foreach (var name in names)
+        {
+            if (KnightInSilksong.loaded_gos.TryGetValue(name, out var go))
+                go.SetActive(false);
+        }
     }
 
     private void SetIgnoreWaterSplash()
