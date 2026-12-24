@@ -179,8 +179,21 @@ public partial class KnightInSilksong
         {
             var water = h.WaterCtrl;
             if (!water || !water.IsInWater || !water.insideRegion || water.insideRegion.IsFlowHazard
-                || water.CurrentState is HeroWaterController.States.Inactive or HeroWaterController.States.Entered)
+                || water.CurrentState == HeroWaterController.States.Inactive
+                || water.isRoarLocked || water.isEnterTumbling)
                 return SwitchAvailability.Blocked;
+
+            if (iskight)
+            {
+                var k = KnightHero.SilentInstance;
+                var knightWater = k ? k.GetComponent<KnightWaterController>() : null;
+                if (!knightWater || !knightWater.IsSettledOnSurface())
+                    return SwitchAvailability.Blocked;
+            }
+            else if (water.CurrentState == HeroWaterController.States.Entered)
+            {
+                return SwitchAvailability.Blocked;
+            }
         }
 
         if (iskight)
@@ -363,6 +376,17 @@ public partial class KnightInSilksong
             {
                 h.AffectedByGravity(true);
                 h.SetState(state);
+            }
+            else
+            {
+                var water = h.WaterCtrl;
+                if (water && !water.isEnterTumbling && water.swimBeginRoutine != null)
+                {
+                    water.StopCoroutine(water.swimBeginRoutine);
+                    water.swimBeginRoutine = null;
+                    water.canAnimate = true;
+                    water.canJump = true;
+                }
             }
             if (motion.protection > h.DAMAGE_FREEZE_DOWN && !cs.invulnerable)
                 h.StartInvulnerable(motion.protection - h.DAMAGE_FREEZE_DOWN);

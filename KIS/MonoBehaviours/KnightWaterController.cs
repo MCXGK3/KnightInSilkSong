@@ -11,6 +11,13 @@ internal sealed class KnightWaterController : MonoBehaviour
     private PlayMakerFSM surface;
     private FsmFloat swimSpeed;
 
+    internal bool IsSettledOnSurface()
+    {
+        var fsm = surface ? surface : gameObject.LocateMyFSM("Surface Water");
+        return fsm && fsm.isActiveAndEnabled
+            && fsm.ActiveStateName is "Idle" or "Swim Left" or "Swim Right";
+    }
+
     // ExitedWater can run on either side of the FSM's one-frame delay.
     // Leave the handoff to "Regain Control", which also consumes SetStartWithJump.
     internal bool ShouldSkipRegainControl(HeroController hornet)
