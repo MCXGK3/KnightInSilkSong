@@ -28,6 +28,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
     Knight.HeroController KnightController => Knight.HeroController.SilentInstance;
     public GameObject hud_instance = null;
     private int pendingKnightBlueHealth;
+    private PlayMakerFSM knightBlueHealth;
     public GameObject charm = null;
     public GameObject charm_instance = null;
     public GameObject fury_effect = null;
@@ -279,6 +280,10 @@ public partial class KnightInSilksong : BaseUnityPlugin
         void InstHud(bool with_charm = true)
         {
             hud_instance = GameObject.Instantiate(hud_canvas);
+            knightBlueHealth = hud_instance.transform.Find("Health").gameObject.GetFsm("Blue Health Control");
+            SetupBlueHealth(knightBlueHealth);
+            IsolateBlueHealth(knightBlueHealth);
+            IsolateBlueHealth(HudCanvas.instance.transform.Find("Health").gameObject.GetFsm("Blue Health Control"));
             hud_instance.transform.SetParent(HudCanvas.instance.gameObject.transform.parent, true);
             GameCameras.instance.soulOrbFSM = hud_instance.FindGameObjectInChildren("Soul Orb").LocateMyFSM("Soul Orb Control");
             GameCameras.instance.soulVesselFSM = hud_instance.FindGameObjectInChildren("Soul Orb").FindGameObjectInChildren("Vessels").LocateMyFSM("Update Vessels");
@@ -296,6 +301,45 @@ public partial class KnightInSilksong : BaseUnityPlugin
             charm_instance.transform.position = new Vector3(-4.05f, 7.55f, 2.3f);
         }
 
+    }
+
+    private static void IsolateBlueHealth(PlayMakerFSM fsm)
+    {
+        // Both HUDs run at the bench. Only clear masks under this Health object.
+        var clear = fsm.GetAction<SendEventByName>("Set Blue", 0);
+        if (clear?.sendEvent.Value != "REMOVE BLUE HEALTH") return;
+        clear.eventTarget = new FsmEventTarget
+        {
+            target = FsmEventTarget.EventTarget.GameObject,
+            gameObject = new FsmOwnerDefault { OwnerOption = OwnerDefaultOption.UseOwner },
+            sendToChildren = true
+        };
+    }
+
+    private static void SetupBlueHealth(PlayMakerFSM fsm)
+    {
+        var reset = fsm.Fsm.GetState("Set Blue");
+        var joni = fsm.Fsm.GetState("Add Joni Health");
+        int resetIndex = Array.FindIndex(reset.Actions, action =>
+            action is SendMessage send && send.functionCall.FunctionName == "UpdateBlueHealth");
+        int joniIndex = Array.FindIndex(joni.Actions, action =>
+            action is IncrementPlayerDataInt add && add.intName.Value == nameof(Knight.PlayerData.healthBlue));
+        if (resetIndex < 0 || joniIndex < 0)
+        {
+            "Could not locate Knight blue health actions".LogError();
+            return;
+        }
+
+        // Keep the original icon loop, but reset and increment the same player's health.
+        Replace(reset, resetIndex, () => Knight.PlayerData.instance.UpdateBlueHealth());
+        Replace(joni, joniIndex, () => Knight.PlayerData.instance.healthBlue++);
+
+        static void Replace(FsmState state, int index, Action method)
+        {
+            var action = new CustomFsmAction(method);
+            state.Actions[index] = action;
+            action.Init(state);
+        }
     }
 
     internal void InstKnight()
@@ -402,18 +446,18 @@ public partial class KnightInSilksong : BaseUnityPlugin
         pendingKnightBlueHealth++;
     }
 
+    internal void RefreshKnightBlueHealth()
+    {
+        if (knightBlueHealth) knightBlueHealth.SendEvent("UPDATE BLUE HEALTH");
+    }
+
     private void DeliverKnightBlueHealth()
     {
-        if (!hud_instance || !hud_instance.activeInHierarchy) return;
-        var health = hud_instance.transform.Find("Health");
-        if (!health) return;
-
         // The Knight FSM accepts one ADD event at a time, only from Idle.
-        var blueHealth = health.gameObject.GetFsm("Blue Health Control");
-        if (!blueHealth || !blueHealth.isActiveAndEnabled || blueHealth.ActiveStateName != "Idle") return;
+        if (!knightBlueHealth || !knightBlueHealth.isActiveAndEnabled || knightBlueHealth.ActiveStateName != "Idle") return;
 
         pendingKnightBlueHealth--;
-        blueHealth.SendEvent("ADD BLUE HEALTH");
+        knightBlueHealth.SendEvent("ADD BLUE HEALTH");
     }
 
     private void Update()
