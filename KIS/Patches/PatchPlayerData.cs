@@ -93,7 +93,11 @@ internal static class HandlePlayerData
 [HarmonyPatch(typeof(PlayerData), "SetBool")]
 class Patch_PlayerData_SetBool : GeneralPatch
 {
-    static void Postfix(string boolName, bool value)
+    static void Prefix(PlayerData __instance, string boolName, out bool __state)
+    {
+        __state = boolName == "atBench" && __instance != null && __instance.atBench;
+    }
+    static void Postfix(string boolName, bool value, bool __state)
     {
         if (KnightInSilksong.IsKnight)
         {
@@ -105,7 +109,7 @@ class Patch_PlayerData_SetBool : GeneralPatch
                     Knight.PlayerData.instance.SetBool(boolName, value);
                 }
 
-                if (boolName == "atBench")
+                if (boolName == "atBench" && value != __state)
                 {
                     if (value)
                     {
@@ -118,7 +122,7 @@ class Patch_PlayerData_SetBool : GeneralPatch
                 }
                 SyncManager.Instance.H2KSyncData(boolName);
             }
-            catch (ArgumentException e)
+            catch (ArgumentException)
             {
                 ("ArgumentException " + boolName + " " + value).LogError();
             }
