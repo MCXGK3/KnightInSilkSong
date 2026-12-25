@@ -46,6 +46,7 @@ internal class KeepHornet : MonoBehaviour
         hhc.lookingUpAnim = khc.lookingUpAnim;
         hhc.lookingDown = khc.lookingDown;
         hhc.lookingDownAnim = khc.lookingDownAnim;
+        hhc.onGround = khc.onGround;
     }
 
     private void FixedUpdate()
