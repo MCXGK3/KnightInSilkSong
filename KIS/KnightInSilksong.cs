@@ -200,6 +200,38 @@ public partial class KnightInSilksong : BaseUnityPlugin
     }
 
 
+    private static readonly string[] KnightSummonNames =
+    {
+        "Weaverling",
+        "Grimmchild",
+        "Orbit Shield",
+        "Knight Hatchling",
+    };
+
+    internal static void RecycleKnightSummons()
+    {
+        foreach (var name in KnightSummonNames)
+        {
+            if (ObjectPool.instance && loaded_gos.TryGetValue(name, out var prefab) && prefab)
+            {
+                ObjectPool.RecycleAll(prefab);
+            }
+            try
+            {
+                foreach (var go in GameObject.FindGameObjectsWithTag(name))
+                {
+                    if (go && go.activeInHierarchy)
+                    {
+                        go.Recycle();
+                    }
+                }
+            }
+            catch (UnityException)
+            {
+            }
+        }
+    }
+
     internal void PerformSwitch(bool toKnight, bool preserveMotion)
     {
         var hornet = HeroController.instance;
@@ -213,6 +245,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
             if (KnightController != null)
             {
                 EndKnightHit(KnightController);
+                RecycleKnightSummons();
                 KnightController.gameObject.SetActive(false);
                 hud_instance.SetActive(false);
                 HeroController.instance.GetComponent<MeshRenderer>().enabled = true;
@@ -237,6 +270,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
             HeroController.instance.gameObject.FindGameObjectInChildren("HeroBox").SetActive(false);
 
             SyncManager.Instance.H2KSyncData();
+            RecycleKnightSummons();
             if (KnightController == null)
             {
 
