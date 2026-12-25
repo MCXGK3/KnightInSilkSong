@@ -763,16 +763,22 @@ namespace KIS.Compatibility
         private static void UpdateCharmsEffects()
         {
             pd.CalculateNotchesUsed();
+            if (!KnightInSilksong.IsKnight) return;
+
             PlayMakerFSM.BroadcastEvent("CHARM INDICATOR CHECK");
             PlayMakerFSM.BroadcastEvent("CHARM EQUIP CHECK");
 
             IEnumerator SpawnGrimmChild()
             {
                 for (int i = 0; i < 2; i++) yield return null;
-                hc?.transform.Find("Charm Effects").gameObject.LocateMyFSM("Spawn Grimmchild").SendEvent("CHARM EQUIP CHECK");
+                if (!KnightInSilksong.IsKnight || hc == null) yield break;
+                hc.transform.Find("Charm Effects")?.gameObject.LocateMyFSM("Spawn Grimmchild")?.SendEvent("CHARM EQUIP CHECK");
             }
 
-            Object.Destroy(GameObject.FindWithTag("Grimmchild"));
+            if (ObjectPool.instance && KnightInSilksong.loaded_gos.TryGetValue("Grimmchild", out var grimmPrefab) && grimmPrefab)
+            {
+                ObjectPool.RecycleAll(grimmPrefab);
+            }
             if (pd.equippedCharm_40) // Grimmchild
             {
                 GameManager.instance.StartCoroutine(SpawnGrimmChild());
