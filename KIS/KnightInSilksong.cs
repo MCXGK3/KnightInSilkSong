@@ -257,7 +257,9 @@ public partial class KnightInSilksong : BaseUnityPlugin
                 HeroController.instance.gameObject.FindGameObjectInChildren("HeroBox").SetActive(true);
                 EnableOriHud();
             }
-            DialogueBox._instance.hudFSM = HudCanvas.instance.gameObject.LocateMyFSM("Slide Out");
+            var hornetSlideOut = HudCanvas.instance.gameObject.LocateMyFSM("Slide Out");
+            DialogueBox._instance.hudFSM = hornetSlideOut;
+            Patch_YesNoBox_HudFsm.SyncAll(hornetSlideOut);
         }
         else
         {
@@ -300,7 +302,9 @@ public partial class KnightInSilksong : BaseUnityPlugin
                 hud_instance.SetActive(true);
             }
             DisableOriHud();
-            DialogueBox._instance.hudFSM = hud_instance.LocateMyFSM("Slide Out");
+            var knightSlideOut = hud_instance.LocateMyFSM("Slide Out");
+            DialogueBox._instance.hudFSM = knightSlideOut;
+            Patch_YesNoBox_HudFsm.SyncAll(knightSlideOut);
         }
         if (toKnight && preserveMotion)
             KnightController.cState.facingRight = motion.facingRight;
@@ -318,7 +322,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
             SetupBlueHealth(knightBlueHealth);
             IsolateBlueHealth(knightBlueHealth);
             IsolateBlueHealth(HudCanvas.instance.transform.Find("Health").gameObject.GetFsm("Blue Health Control"));
-            hud_instance.transform.SetParent(HudCanvas.instance.gameObject.transform.parent, true);
+            SetupKnightHud(hud_instance, HudCanvas.instance.transform);
             GameCameras.instance.soulOrbFSM = hud_instance.FindGameObjectInChildren("Soul Orb").LocateMyFSM("Soul Orb Control");
             GameCameras.instance.soulVesselFSM = hud_instance.FindGameObjectInChildren("Soul Orb").FindGameObjectInChildren("Vessels").LocateMyFSM("Update Vessels");
             GameManager.instance.soulOrb_fsm = GameCameras.instance.soulOrbFSM;
@@ -443,37 +447,6 @@ public partial class KnightInSilksong : BaseUnityPlugin
         // hitbox.LocateMyFSM("Send Event").AddAction("Send Event", new SendDreamImpact());
         DreamGateManager.SetupKnight(KnightController.gameObject);
 
-    }
-    internal void DisableOriHud()
-    {
-        Vector3 counters_position = new(-0.024f, -1.095f, 0);
-        var counters = HudCanvas.instance.gameObject.LocateMyFSM("Slide Out").FsmVariables.FindFsmGameObject("Counters Parent").Value;
-
-        HudCanvas.instance.gameObject.LocateMyFSM("Slide Out").RemoveTransition("Out", "IN");
-        HudCanvas.instance.gameObject.LocateMyFSM("Slide Out").SendEvent("OUT INSTANT");
-        HudCanvas.instance.gameObject.transform.SetScale2D(Vector2.one);
-        HudCanvas.instance.gameObject.LocateMyFSM("Globalise").enabled = false;
-
-
-
-        if (counters != null)
-        {
-            counters.transform.SetParent(hud_instance.transform);
-            counters.transform.position = counters_position;
-            counters.GetComponent<PositionRelativeTo>()?.previousPos = counters.transform.position;
-        }
-
-
-    }
-    internal void EnableOriHud()
-    {
-        HudCanvas.instance.gameObject.LocateMyFSM("Globalise").enabled = true;
-        HudCanvas.instance.gameObject.LocateMyFSM("Slide Out").AddTransition("Out", "IN", "In Wait");
-        HudCanvas.instance.gameObject.LocateMyFSM("Slide Out").SendEvent("IN");
-
-        //keep counters
-        const float original_offset_y = -9.3f;
-        const float disable_offset_y = -59.3f;
     }
     internal void QueueKnightBlueHealth()
     {
