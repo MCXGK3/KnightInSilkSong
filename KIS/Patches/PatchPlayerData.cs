@@ -6,9 +6,21 @@ using PDA = PrepatcherPlugin.PlayerDataAccess;
 using Unity.Audio;
 internal static class BlackList
 {
-    public static readonly HashSet<string> HDFields = [.. typeof(PlayerData).GetFields().Select(x => x.Name)];
-    public static readonly HashSet<string> KDFields = [.. typeof(Knight.PlayerData).GetFields().Select(x => x.Name)];
-    public static readonly HashSet<string> BlackListedFields = [.. HDFields.Except(KDFields)];
+    private static Type NormalizeType(Type type) => type.IsEnum ? Enum.GetUnderlyingType(type) : type;
+    private static Dictionary<string, Type> BuildFieldTypeMap(Type type)
+    {
+        var map = new Dictionary<string, Type>();
+        foreach (var field in type.GetFields())
+        {
+            map[field.Name] = NormalizeType(field.FieldType);
+        }
+        return map;
+    }
+    private static readonly Dictionary<string, Type> HDFieldTypes = BuildFieldTypeMap(typeof(PlayerData));
+    private static readonly Dictionary<string, Type> KDFieldTypes = BuildFieldTypeMap(typeof(Knight.PlayerData));
+    public static readonly HashSet<string> HDFields = [.. HDFieldTypes.Keys];
+    public static readonly HashSet<string> KDFields = [.. KDFieldTypes.Keys];
+    public static readonly HashSet<string> BlackListedFields = [.. HDFields.Where(name => !KDFieldTypes.TryGetValue(name, out var kdType) || kdType != HDFieldTypes[name])];
     public static readonly HashSet<string> should_handle_fields = [.. KDFields.Except(HDFields)];
     public static bool IsBlackListed(string var_name)
     {
@@ -120,11 +132,18 @@ class Patch_PlayerData_SetInt : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
-            if (intName != nameof(Knight.PlayerData.healthBlue))
+            try
             {
-                Knight.PlayerData.instance.SetInt(intName, value);
+                if (intName != nameof(Knight.PlayerData.healthBlue) && !SyncManager.Instance.IsWatching(intName) && !BlackList.IsBlackListed(intName))
+                {
+                    Knight.PlayerData.instance.SetInt(intName, value);
+                }
+                SyncManager.Instance.H2KSyncData(intName);
             }
-            SyncManager.Instance.H2KSyncData(intName);
+            catch (ArgumentException)
+            {
+                ("ArgumentException " + intName + " " + value).LogError();
+            }
         }
     }
 }
@@ -136,11 +155,18 @@ class Patch_PlayerData_SetFloat : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
-            if (!SyncManager.Instance.IsWatching(floatName) && !BlackList.IsBlackListed(floatName))
+            try
             {
-                Knight.PlayerData.instance.SetFloat(floatName, value);
+                if (!SyncManager.Instance.IsWatching(floatName) && !BlackList.IsBlackListed(floatName))
+                {
+                    Knight.PlayerData.instance.SetFloat(floatName, value);
+                }
+                SyncManager.Instance.H2KSyncData(floatName);
             }
-            SyncManager.Instance.H2KSyncData(floatName);
+            catch (ArgumentException)
+            {
+                ("ArgumentException " + floatName + " " + value).LogError();
+            }
         }
     }
 }
@@ -152,8 +178,18 @@ class Patch_PlayerData_SetString : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
-            Knight.PlayerData.instance.SetString(stringName, value);
-            SyncManager.Instance.H2KSyncData(stringName);
+            try
+            {
+                if (!SyncManager.Instance.IsWatching(stringName) && !BlackList.IsBlackListed(stringName))
+                {
+                    Knight.PlayerData.instance.SetString(stringName, value);
+                }
+                SyncManager.Instance.H2KSyncData(stringName);
+            }
+            catch (ArgumentException)
+            {
+                ("ArgumentException " + stringName + " " + value).LogError();
+            }
         }
     }
 }
@@ -164,8 +200,18 @@ class Patch_PlayerData_SetVector3 : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
-            Knight.PlayerData.instance.SetVector3(vectorName, value);
-            SyncManager.Instance.H2KSyncData(vectorName);
+            try
+            {
+                if (!SyncManager.Instance.IsWatching(vectorName) && !BlackList.IsBlackListed(vectorName))
+                {
+                    Knight.PlayerData.instance.SetVector3(vectorName, value);
+                }
+                SyncManager.Instance.H2KSyncData(vectorName);
+            }
+            catch (ArgumentException)
+            {
+                ("ArgumentException " + vectorName + " " + value).LogError();
+            }
         }
     }
 }
