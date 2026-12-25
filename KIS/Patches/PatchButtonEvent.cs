@@ -98,6 +98,10 @@ public class Patch_InventoryItemSelectableDirectional_Awake : GeneralPatch
             fsm.FsmVariables.GetFsmInt("New Charm ID").value = 1;
 
         }
+        if (state && KnightInSilksong.IsKnight)
+        {
+            PlayMakerFSM.BroadcastEvent("CHARM EQUIP CHECK");
+        }
         FSMUtility.SendEventToGameObject(KnightInSilksong.Instance.charm_instance, "UP", true);
         FSMUtility.SendEventToGameObject(KnightInSilksong.Instance.charm_instance, "ACTIVATE", true);
         manager.GetComponent<InventoryPaneInput>().enabled = false;
