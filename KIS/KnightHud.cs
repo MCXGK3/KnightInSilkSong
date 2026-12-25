@@ -1,4 +1,5 @@
 using HutongGames.PlayMaker;
+using HutongGames.PlayMaker.Actions;
 using KIS.Utils;
 
 namespace KIS;
@@ -10,13 +11,24 @@ public partial class KnightInSilksong
 
     private static void SetupKnightHud(GameObject hud, Transform hornetHud)
     {
+        // The shared parent owns the HUD size and hidden offset.
         var root = hud.transform;
-        root.SetParent(hornetHud.parent, true);
+        root.SetParent(hornetHud.parent, false);
         var initialPosition = root.localPosition;
+        initialPosition.z = hornetHud.localPosition.z;
+        root.localPosition = initialPosition;
         var initialScale = root.localScale;
 
         var slideOut = hud.LocateMyFSM("Slide Out");
         if (!slideOut) return;
+
+        // The parent's offset can change after Init, including while the HUD is hidden.
+        foreach (var read in slideOut.GetActions<GetPosition>("Init"))
+            read.space = Space.Self;
+        foreach (var write in slideOut.GetActions<SetPosition>("Out"))
+            write.space = Space.Self;
+        foreach (var write in slideOut.GetActions<SetPosition>("Come In"))
+            write.space = Space.Self;
 
         void ResetTransform()
         {
@@ -86,8 +98,10 @@ public partial class KnightInSilksong
                 oriCountersParent = counterTransform.parent;
                 oriCountersLocalPos = counterTransform.localPosition;
             }
-            counterTransform.SetParent(hud_instance.transform);
-            counterTransform.position = new Vector3(-0.024f, -1.095f, 0);
+            // Keep the normal-size placement relative to the Knight HUD, even when hidden.
+            counterTransform.SetParent(hud_instance.transform, false);
+            counterTransform.localPosition = new Vector3(8.686f, -7.695f, 0);
+            counterTransform.localScale = Vector3.one;
             counters.GetComponent<PositionRelativeTo>()?.previousPos = counterTransform.position;
         }
     }
@@ -99,7 +113,7 @@ public partial class KnightInSilksong
         var counters = oriSlideOut.FsmVariables.FindFsmGameObject("Counters Parent")?.Value;
         if (counters != null && oriCountersParent != null && counters.transform.parent != oriCountersParent)
         {
-            counters.transform.SetParent(oriCountersParent);
+            counters.transform.SetParent(oriCountersParent, false);
             counters.transform.localPosition = oriCountersLocalPos;
             counters.GetComponent<PositionRelativeTo>()?.previousPos = counters.transform.position;
         }
