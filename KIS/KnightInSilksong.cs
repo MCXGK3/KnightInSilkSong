@@ -237,6 +237,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
         var hornet = HeroController.instance;
         var motion = preserveMotion ? CaptureMotion(hornet) : default;
         iskight = toKnight;
+        Patch_CurrencyObjectBase.RefreshRosaries();
         if (!toKnight)
         {
             pendingKnightBlueHealth = 0;
