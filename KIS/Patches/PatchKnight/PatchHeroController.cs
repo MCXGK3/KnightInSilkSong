@@ -52,6 +52,7 @@ public class Patch_HeroController_CharmUpdate : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
+            Patch_CurrencyObjectBase.RefreshRosaries();
             PlayMakerFSM.BroadcastEvent("CHARM EQUIP CHECK");
             PlayMakerFSM.BroadcastEvent("CHARM INDICATOR CHECK");
             EventRegister.SendEvent("UPDATE BLUE HEALTH");
