@@ -10,6 +10,17 @@ internal sealed class KnightWaterController : MonoBehaviour
     private Rigidbody2D body;
     private PlayMakerFSM surface;
     private FsmFloat swimSpeed;
+    private MeshFilter spriteMesh;
+    private readonly System.Collections.Generic.List<Vector3> vertices = new(4);
+
+    internal void ExitSurface()
+    {
+        // Walking or tumbling out bypasses Jump Out. Stop the repeating velocity
+        // action, but leave the jump's Frame -> Regain Control sequence alone.
+        if (surface && surface.isActiveAndEnabled &&
+            surface.ActiveStateName is "Enter" or "Start Swimming?" or "Idle" or "Swim Left" or "Swim Right")
+            surface.SendEvent("LEAVING SCENE");
+    }
 
     internal bool IsSettledOnSurface()
     {
@@ -55,6 +66,24 @@ internal sealed class KnightWaterController : MonoBehaviour
         body = GetComponent<Rigidbody2D>();
         surface = gameObject.LocateMyFSM("Surface Water");
         if (surface) swimSpeed = surface.FsmVariables.GetFsmFloat("Swim Speed");
+        spriteMesh = GetComponent<MeshFilter>();
+        GetComponent<tk2dSprite>().SpriteChanged += RaiseSwimPose;
+    }
+
+    private void RaiseSwimPose(tk2dBaseSprite sprite)
+    {
+        // tk2d rebuilds the vertices before this callback. Raising the body
+        // instead would lift the bottom of the collider out of the water.
+        if (!surface || !surface.isActiveAndEnabled || surface.ActiveStateName == "Inactive") return;
+        var frame = sprite.CurrentSprite.name;
+        if (!frame.StartsWith("water_surface_", StringComparison.Ordinal)
+            && !frame.StartsWith("water_enter_to_idle", StringComparison.Ordinal)) return;
+
+        var mesh = spriteMesh.sharedMesh;
+        mesh.GetVertices(vertices);
+        for (int i = 0; i < vertices.Count; i++)
+            vertices[i] += Vector3.up * 0.32f;
+        mesh.SetVertices(vertices);
     }
 
     private void FixedUpdate()
