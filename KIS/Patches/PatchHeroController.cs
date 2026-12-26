@@ -2,6 +2,22 @@ using System.Collections;
 using GlobalEnums;
 using KIS;
 
+[HarmonyPatch(typeof(HeroController), nameof(HeroController.CanInteract))]
+public class Patch_HeroController_CanInteract : GeneralPatch
+{
+    public static void Postfix(HeroController __instance, ref bool __result)
+    {
+        // Hornet stops updating her actor state when we switch in midair.
+        if (__result || !KnightInSilksong.IsKnight || __instance.enabled
+            || __instance.hero_state is not (ActorStates.airborne or ActorStates.wall_sliding))
+            return;
+
+        var knight = Knight.HeroController.SilentInstance;
+        __result = knight && knight.hero_state is (ActorStates.grounded or ActorStates.idle or ActorStates.running)
+            && knight.CanInteract() && __instance.CanTakeControl();
+    }
+}
+
 [HarmonyPatch(typeof(HeroController), "RelinquishControl", MethodType.Normal)]
 public class Patch_HeroController_RelinquishControl : GeneralPatch
 {
