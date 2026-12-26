@@ -1,4 +1,3 @@
-using System.Collections;
 using HutongGames.PlayMaker;
 using KIS.Utils;
 
@@ -8,7 +7,6 @@ public class SendDreamImpact : FsmStateAction
     {
         ownerOption = OwnerDefaultOption.SpecifyGameObject
     };
-    NeedolinTextOwner needolinTextOwner;
     public DreamHelper dreamHelper = Knight.HeroController.instance.GetComponent<DreamHelper>();
     public override void Reset()
     {
@@ -58,29 +56,6 @@ public class SendDreamImpact : FsmStateAction
         {
             spriteFlash.flashDreamImpact();
         }
-        needolinTextOwner = safe.GetComponent<NeedolinTextOwner>();
-        if (needolinTextOwner != null)
-        {
-            needolinTextOwner.OnAddText.AddListener(RemoveText);
-            needolinTextOwner.AddNeedolinText();
-        }
-    }
-
-    private void RemoveText()
-    {
-        needolinTextOwner.RemoveNeedolinText();
-        needolinTextOwner.OnAddText.RemoveListener(RemoveText);
-    }
-
-    public IEnumerator DelayText(NeedolinTextOwner needolinTextOwner)
-    {
-        if (needolinTextOwner == null)
-        {
-            yield break;
-        }
-        needolinTextOwner.AddNeedolinText();
-        yield return new WaitForSeconds(0.2f);
-        NeedolinMsgBox._instance.ClearAllText();
-        yield break;
+        dreamHelper.Read(safe.GetComponent<NeedolinTextOwner>());
     }
 }
