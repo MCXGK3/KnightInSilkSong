@@ -51,7 +51,7 @@ public class Patch_HeroController_RegainControl : GeneralPatch
 {
     public static void Postfix(HeroController __instance, bool allowInput)
     {
-        if (!KnightInSilksong.IsKnight) return;
+        if (!KnightInSilksong.IsKnight || __instance.IsBlocked(HeroLockStates.ControlLocked)) return;
         var knight = Knight.HeroController.instance;
         var water = knight.GetComponent<KnightWaterController>();
         if (!water || !water.ShouldSkipRegainControl(__instance)) knight.RegainControl();

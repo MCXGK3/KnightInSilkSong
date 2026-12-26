@@ -101,6 +101,31 @@ class PatchDoMethodCall : GeneralPatch
         DreamGateManager.WarpToDreamGate(gm);
     }
 
+    // Scene FSMs resolve the global Hero to Knight. Keep Hornet in charge of
+    // control locks and let our HeroController patches mirror the result.
+    private static bool TryRouteControl(CallMethodProper action)
+    {
+        var method = action.methodName.Value;
+        if (method is not ("RegainControl" or "RelinquishControl" or "StartAnimationControl" or "StopAnimationControl"))
+            return false;
+
+        var knight = Knight.HeroController.SilentInstance;
+        var hornet = HeroController.UnsafeInstance;
+        if (!knight || !hornet || action.Fsm.GetOwnerDefaultTarget(action.gameObject) != knight.gameObject
+            || action.Fsm.GameObject.transform.IsChildOf(knight.transform))
+            return false;
+
+        var args = action.parameters;
+        if (method == "RegainControl" && args.Length == 1 && args[0].RealType == typeof(bool))
+            hornet.RegainControl(args[0].boolValue);
+        else if (args.Length != 0) return false;
+        else if (method == "RegainControl") hornet.RegainControl();
+        else if (method == "RelinquishControl") hornet.RelinquishControl();
+        else if (method == "StartAnimationControl") hornet.StartAnimationControl();
+        else hornet.StopAnimationControl();
+        return true;
+    }
+
     private static void Modified_DoMethodCall(CallMethodProper __instance)
     {
         if (PatchCallMethodProper.IsSoulOrbInit(__instance))
@@ -141,6 +166,11 @@ class PatchDoMethodCall : GeneralPatch
             // used for handling method that not exists in Knight.HeroController
             if (__instance.behaviour.value == "HeroController")
             {
+                if (TryRouteControl(__instance))
+                {
+                    __instance.Finish();
+                    return;
+                }
                 if (__instance.methodName.value == "TakeQuickDamage")
                 {
                     bool temp_inv = Knight.PlayerData.instance.isInvincible;

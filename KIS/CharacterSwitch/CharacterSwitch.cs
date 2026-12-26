@@ -165,7 +165,7 @@ public partial class KnightInSilksong
         var gm = GameManager.instance;
         var h = HeroController.UnsafeInstance;
         if (!gm || !h || !gm.IsGameplayScene() || gm.GameState != GameState.PLAYING || gm.isPaused || gm.IsInSceneTransition
-            || gm.RespawningHero || DreamGateManager.IsWarping || PlayerData.instance.isInventoryOpen)
+            || gm.RespawningHero || SlideSurface.IsHeroSliding || DreamGateManager.IsWarping || PlayerData.instance.isInventoryOpen)
             return SwitchAvailability.Blocked;
 
         var hornet = h.cState;
