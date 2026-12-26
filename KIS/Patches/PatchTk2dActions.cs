@@ -1,6 +1,30 @@
 using HutongGames.PlayMaker.Actions;
 using KIS;
 
+[HarmonyPatch]
+internal class Patch_ScriptedPose : GeneralPatch
+{
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(Tk2dPlayAnimation), "_getSprite")]
+    private static void Play(Tk2dPlayAnimation __instance)
+    {
+        var target = __instance._sprite;
+        KnightScriptedPose.Resolve(ref __instance._sprite, __instance.clipName.Value);
+        if (target != __instance._sprite)
+            __instance.heroAnim = __instance._sprite.GetComponent<IHeroAnimationController>();
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(Tk2dPlayAnimationWithEvents), "_getSprite")]
+    private static void PlayWithEvents(Tk2dPlayAnimationWithEvents __instance)
+        => KnightScriptedPose.Resolve(ref __instance._sprite, __instance.clipName.Value);
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(Tk2dPlayAnimationWait), "GetSprite")]
+    private static void Wait(Tk2dPlayAnimationWait __instance)
+        => KnightScriptedPose.Resolve(ref __instance.sprite, __instance.ClipName.Value);
+}
+
 [HarmonyPatch(typeof(Tk2dPlayAnimation), "DoPlayAnimation", MethodType.Normal)]
 public class Patch_Tk2dPlayAnimation_DoPlayAnimation : GeneralPatch
 {

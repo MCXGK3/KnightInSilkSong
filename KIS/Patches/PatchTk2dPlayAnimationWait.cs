@@ -6,7 +6,7 @@ public class Patch_Tk2dPlayAnimationWait_OnEnter : GeneralPatch
 {
     public static void Postfix(Tk2dPlayAnimationWait __instance)
     {
-        if (KnightInSilksong.IsKnight)
+        if (KnightInSilksong.IsKnight && __instance.sprite)
         {
             if (__instance.sprite.gameObject == Knight.HeroController.instance.gameObject)
             {
