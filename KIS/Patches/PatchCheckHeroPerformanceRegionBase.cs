@@ -4,19 +4,34 @@ using HutongGames.PlayMaker.Actions;
 [HarmonyPatch(typeof(CheckHeroPerformanceRegionBase), "DoAction")]
 public class Patch_CheckHeroPerformanceRegionBase_DoAction : GeneralPatch
 {
-    public static void Postfix(CheckHeroPerformanceRegionBase __instance)
+    private static PlayMakerFSM dreamNail;
+
+    public static bool Prefix(CheckHeroPerformanceRegionBase __instance)
     {
-        if (!KnightInSilksong.IsKnight)
-            return;
+        if (!KnightInSilksong.IsKnight || !__instance.IsActive || HeroPerformanceRegion.IsPerforming)
+            return true;
 
-        GameObject knight = Knight.HeroController.instance.gameObject;
-        PlayMakerFSM dnailFsm = knight.LocateMyFSM("Dream Nail");
+        var knight = Knight.HeroController.SilentInstance;
+        var region = HeroPerformanceRegion._instance;
+        if (!knight || !region) return true;
+        if (!dreamNail || dreamNail.gameObject != knight.gameObject)
+            dreamNail = knight.gameObject.LocateMyFSM("Dream Nail");
+        if (!dreamNail || dreamNail.ActiveStateName != "Slash") return true;
 
-        if (dnailFsm.ActiveStateName == "Slash")
-        {
-            HeroPerformanceRegion.IsPerforming = true;
-            __instance.delay = 0.001f;
-        }
+        // A slash is a pulse. Use the native range without starting a global performance.
+        var target = __instance.TargetTransform;
+        if (!target) return true;
+        var state = __instance.UseNeedolinRange && __instance.TargetRadius > Mathf.Epsilon
+            ? region.InternalGetAffectedRangeWithRadius(target, __instance.TargetRadius)
+            : region.InternalGetAffectedRange(target, !__instance.UseNeedolinRange);
+        if (state == HeroPerformanceRegion.AffectedState.None) return true;
+
+        __instance.affectedState = state;
+        __instance.delay = 0f;
+        __instance.respondingToNoise = false;
+        __instance.OnAffectedState(state);
+        __instance.SendEvents(state);
+        return false;
     }
 }
 
