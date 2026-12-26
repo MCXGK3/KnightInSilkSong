@@ -334,6 +334,13 @@ public partial class KnightInSilksong
 
         if (iskight)
         {
+            // A scene that ended on Hornet could not release the disabled Knight.
+            // Only resume for a player switch from a controllable, dry Hornet.
+            if (k.controlReqlinquished && !h.cState.swimming && h.acceptingInput && !h.controlReqlinquished)
+            {
+                k.RegainControl();
+                k.StartAnimationControl();
+            }
             var cs = k.cState;
             cs.onGround = grounded;
             cs.lookingUp = motion.lookingUp;

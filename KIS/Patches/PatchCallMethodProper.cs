@@ -111,13 +111,22 @@ class PatchDoMethodCall : GeneralPatch
 
         var knight = Knight.HeroController.SilentInstance;
         var hornet = HeroController.UnsafeInstance;
-        if (!knight || !hornet || action.Fsm.GetOwnerDefaultTarget(action.gameObject) != knight.gameObject
-            || action.Fsm.GameObject.transform.IsChildOf(knight.transform))
+        if (!knight || !hornet || action.Fsm.GameObject.transform.IsChildOf(knight.transform))
+            return false;
+
+        var target = action.Fsm.GetOwnerDefaultTarget(action.gameObject);
+        // A running scene can resolve Hero to Hornet again while retaining
+        // Knight's parameterless RegainControl in the PlayMaker method cache.
+        if (target != knight.gameObject && !(target == hornet.gameObject
+            && action.cachedMethodInfo?.DeclaringType == typeof(Knight.HeroController)))
             return false;
 
         var args = action.parameters;
         if (method == "RegainControl" && args.Length == 1 && args[0].RealType == typeof(bool))
+        {
+            args[0].UpdateValue();
             hornet.RegainControl(args[0].boolValue);
+        }
         else if (args.Length != 0) return false;
         else if (method == "RegainControl") hornet.RegainControl();
         else if (method == "RelinquishControl") hornet.RelinquishControl();
@@ -157,6 +166,11 @@ class PatchDoMethodCall : GeneralPatch
             __instance.Finish();
             return;
         }
+        if (__instance.behaviour.value == "HeroController" && TryRouteControl(__instance))
+        {
+            __instance.Finish();
+            return;
+        }
         if (KnightInSilksong.IsKnight)
         {
             foreach (var par in __instance.parameters)
@@ -166,11 +180,6 @@ class PatchDoMethodCall : GeneralPatch
             // used for handling method that not exists in Knight.HeroController
             if (__instance.behaviour.value == "HeroController")
             {
-                if (TryRouteControl(__instance))
-                {
-                    __instance.Finish();
-                    return;
-                }
                 if (__instance.methodName.value == "TakeQuickDamage")
                 {
                     bool temp_inv = Knight.PlayerData.instance.isInvincible;
