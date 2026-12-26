@@ -10,6 +10,7 @@ class PatchCallMethodProper : GeneralPatch
     internal static bool UsesHornet(CallMethodProper action) =>
         action.behaviour?.Value == nameof(HeroController)
         && action.methodName?.Value is "EnterUpdraft" or "ExitUpdraft" or "IsInputBlocked"
+            or "ClearEffects" or "get_IsInLifebloodState" or "SetSilkRegenBlocked"
         && Knight.HeroController.SilentInstance
         && action.Fsm.GetOwnerDefaultTarget(action.gameObject) == Knight.HeroController.SilentInstance.gameObject;
 
