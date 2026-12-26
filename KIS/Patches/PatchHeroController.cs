@@ -262,7 +262,14 @@ public class Patch_HeroController_SceneInit : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
-            Knight.HeroController.instance.SceneInit();
+            var knight = Knight.HeroController.instance;
+            knight.SceneInit();
+            // Silksong parks Hornet at y = -50000 in non-gameplay cutscenes so her Vignette Darkness Border
+            // stays off-camera; Knight.SceneInit() uses HK1's -2000, which KeepHornet would pull Hornet back up to.
+            if (GameManager.instance && !GameManager.instance.IsGameplayScene())
+            {
+                knight.transform.SetPositionY(__instance.transform.position.y);
+            }
         }
     }
 }
