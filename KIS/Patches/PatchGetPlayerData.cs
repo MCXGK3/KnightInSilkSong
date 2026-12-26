@@ -131,6 +131,10 @@ public class Patch_PlayerDataBoolTest_OnEnter : GeneralPatch
     {
         if (KnightInSilksong.IsKnight)
         {
+            // The Knight can still have the saved bench flag after Hornet stood up.
+            if (__instance.Fsm.Name == "Map Control" && __instance.boolName.Value == nameof(PlayerData.atBench))
+                return true;
+
             if (__instance.fsm.GetVariable<FsmBool>("FromKnight") != null || __instance.boolName.Value.IsAny(in_knight_bool.ToArray()))
             {
                 bool boolCheck = Knight.PlayerData.instance.GetBool(__instance.boolName.Value);

@@ -1,11 +1,20 @@
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using KIS;
-using KIS.Compatibility;
 
 [HarmonyPatch(typeof(CallMethodProper), "PreCache")]
 class PatchCallMethodProper : GeneralPatch
 {
+    // These calls belong to the native controller even if the scene resolved
+    // its Hero variable while the Knight was active.
+    internal static bool UsesHornet(CallMethodProper action) =>
+        action.behaviour?.Value == nameof(HeroController)
+        && action.methodName?.Value is "EnterUpdraft" or "ExitUpdraft" or "IsInputBlocked"
+            or "ClearEffects" or "get_IsInLifebloodState" or "SetSilkRegenBlocked"
+            or "SendHeroDamagedEvent"
+        && Knight.HeroController.SilentInstance
+        && action.Fsm.GetOwnerDefaultTarget(action.gameObject) == Knight.HeroController.SilentInstance.gameObject;
+
     internal static bool IsSoulOrbInit(CallMethodProper action) =>
         action.methodName?.Value == nameof(Knight.HeroController.ClearMP)
         && action.behaviour?.Value == nameof(HeroController)
@@ -14,6 +23,13 @@ class PatchCallMethodProper : GeneralPatch
 
     public static bool Prefix(CallMethodProper __instance)
     {
+        if (UsesHornet(__instance))
+        {
+            __instance.component = HeroController.UnsafeInstance;
+            __instance.errorString = string.Empty;
+            __instance.DoCache(typeof(HeroController));
+            return false;
+        }
         if (!IsSoulOrbInit(__instance)) return true;
         __instance.component = Knight.HeroController.SilentInstance;
         __instance.errorString = string.Empty;
@@ -126,6 +142,22 @@ class PatchDoMethodCall : GeneralPatch
         return true;
     }
 
+    // PlayMaker's public method lookup cannot see the Knight's private cancel methods.
+    private static bool TryCancelKnightAction(CallMethodProper action)
+    {
+        var method = action.methodName.Value;
+        if (method is not ("CancelAttack" or "CancelDamageRecoil" or "CancelDamageRecoilSimple")
+            || action.parameters.Length != 0) return false;
+
+        var knight = Knight.HeroController.SilentInstance;
+        if (!knight || action.Fsm.GetOwnerDefaultTarget(action.gameObject) != knight.gameObject)
+            return false;
+
+        if (method == "CancelAttack") knight.CancelAttack();
+        else knight.CancelDamageRecoil();
+        return true;
+    }
+
     private static void Modified_DoMethodCall(CallMethodProper __instance)
     {
         if (PatchCallMethodProper.IsSoulOrbInit(__instance))
@@ -191,9 +223,10 @@ class PatchDoMethodCall : GeneralPatch
                     __instance.Finish();
                     return;
                 }
-                else if (__instance.methodName.value == "CancelDamageRecoilSimple")
+                else if (TryCancelKnightAction(__instance))
                 {
-                    __instance.methodName.value = "CancelDamageRecoil";
+                    __instance.Finish();
+                    return;
                 }
                 else if (__instance.methodName.value == "WillDoBellBindHit")
                 {
@@ -230,21 +263,11 @@ class PatchDoMethodCall : GeneralPatch
                     __instance.Finish();
                     return;
                 }
-                else if (__instance.methodName.value == "EnterUpdraft")
+                else if (__instance.methodName.value == "EnterUpdraft" && PrepatcherPlugin.PlayerDataAccess.hasBrolly)
                 {
-                    if (PrepatcherPlugin.PlayerDataAccess.hasBrolly)
-                    {
-                        Knight.PlayerData.instance.SetBool(nameof(Knight.PlayerData.infiniteAirJump), true);
-                        Knight.HeroController.instance.airDashed = false;
-                        Knight.HeroController.instance.doubleJumped = false;
-                    }
-                }
-                else if (__instance.methodName.value == "ExitUpdraft")
-                {
-                    if (PrepatcherPlugin.PlayerDataAccess.hasBrolly)
-                    {
-                        Knight.PlayerData.instance.SetBool(nameof(Knight.PlayerData.infiniteAirJump), WithDebugMod.infinite_jump);
-                    }
+                    // InfiniteAirJumpEnabled already observes Hornet's nested updraft count.
+                    Knight.HeroController.instance.airDashed = false;
+                    Knight.HeroController.instance.doubleJumped = false;
                 }
                 else if (__instance.methodName.value == "StartAnimationControlToIdle")
                 {
@@ -299,7 +322,9 @@ class PatchDoMethodCall : GeneralPatch
             return;
         }
 
-        __instance.component = ownerDefaultTarget.GetComponent(__instance.behaviour.Value) as MonoBehaviour;
+        __instance.component = PatchCallMethodProper.UsesHornet(__instance)
+            ? HeroController.UnsafeInstance
+            : ownerDefaultTarget.GetComponent(__instance.behaviour.Value) as MonoBehaviour;
 
         if (__instance.component == null)
         {
