@@ -323,8 +323,12 @@ public partial class KnightInSilksong : BaseUnityPlugin
             IsolateBlueHealth(knightBlueHealth);
             IsolateBlueHealth(HudCanvas.instance.transform.Find("Health").gameObject.GetFsm("Blue Health Control"));
             SetupKnightHud(hud_instance, HudCanvas.instance.transform);
-            GameCameras.instance.soulOrbFSM = hud_instance.FindGameObjectInChildren("Soul Orb").LocateMyFSM("Soul Orb Control");
-            GameCameras.instance.soulVesselFSM = hud_instance.FindGameObjectInChildren("Soul Orb").FindGameObjectInChildren("Vessels").LocateMyFSM("Update Vessels");
+            var orb = hud_instance.FindGameObjectInChildren("Soul Orb");
+            var vessels = orb.FindGameObjectInChildren("Vessels");
+            // The imported tag maps to Silksong's Teleplane, used to find enemy spawn nodes.
+            if (vessels.CompareTag("Teleplane")) vessels.tag = "Untagged";
+            GameCameras.instance.soulOrbFSM = orb.LocateMyFSM("Soul Orb Control");
+            GameCameras.instance.soulVesselFSM = vessels.LocateMyFSM("Update Vessels");
             GameManager.instance.soulOrb_fsm = GameCameras.instance.soulOrbFSM;
             GameManager.instance.soulVessel_fsm = GameCameras.instance.soulVesselFSM;
             var orb_full = hud_instance.FindGameObjectInChildren("Orb Full");
