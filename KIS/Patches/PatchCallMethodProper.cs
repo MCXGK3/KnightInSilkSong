@@ -11,6 +11,7 @@ class PatchCallMethodProper : GeneralPatch
         action.behaviour?.Value == nameof(HeroController)
         && action.methodName?.Value is "EnterUpdraft" or "ExitUpdraft" or "IsInputBlocked"
             or "ClearEffects" or "get_IsInLifebloodState" or "SetSilkRegenBlocked"
+            or "SendHeroDamagedEvent"
         && Knight.HeroController.SilentInstance
         && action.Fsm.GetOwnerDefaultTarget(action.gameObject) == Knight.HeroController.SilentInstance.gameObject;
 
@@ -141,6 +142,22 @@ class PatchDoMethodCall : GeneralPatch
         return true;
     }
 
+    // PlayMaker's public method lookup cannot see the Knight's private cancel methods.
+    private static bool TryCancelKnightAction(CallMethodProper action)
+    {
+        var method = action.methodName.Value;
+        if (method is not ("CancelAttack" or "CancelDamageRecoil" or "CancelDamageRecoilSimple")
+            || action.parameters.Length != 0) return false;
+
+        var knight = Knight.HeroController.SilentInstance;
+        if (!knight || action.Fsm.GetOwnerDefaultTarget(action.gameObject) != knight.gameObject)
+            return false;
+
+        if (method == "CancelAttack") knight.CancelAttack();
+        else knight.CancelDamageRecoil();
+        return true;
+    }
+
     private static void Modified_DoMethodCall(CallMethodProper __instance)
     {
         if (PatchCallMethodProper.IsSoulOrbInit(__instance))
@@ -206,9 +223,10 @@ class PatchDoMethodCall : GeneralPatch
                     __instance.Finish();
                     return;
                 }
-                else if (__instance.methodName.value == "CancelDamageRecoilSimple")
+                else if (TryCancelKnightAction(__instance))
                 {
-                    __instance.methodName.value = "CancelDamageRecoil";
+                    __instance.Finish();
+                    return;
                 }
                 else if (__instance.methodName.value == "WillDoBellBindHit")
                 {
