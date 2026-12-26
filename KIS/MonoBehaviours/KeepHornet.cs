@@ -8,6 +8,7 @@ internal class KeepHornet : MonoBehaviour
     private SlideSurface slide;
     private BoxCollider2D slideCollider;
     private Knight.HeroController knight;
+    private NPCControlBase approaching;
     private float slideSpeed, slideDecay;
     internal static KeepHornet Launched { get; private set; }
     internal static bool test = false;
@@ -45,8 +46,53 @@ internal class KeepHornet : MonoBehaviour
             FollowSlide();
             return;
         }
+        if (IsApproaching)
+        {
+            FollowDialogueMove();
+            return;
+        }
         Hornet.transform.position = base.transform.position;
         LookingStateSync();
+    }
+
+    // NPCControlBase moves Hornet and snaps her to the requested distance.
+    // During that walk only, let the native coroutine own horizontal motion.
+    private bool IsApproaching => approaching && approaching.isActiveAndEnabled
+        && approaching.isWaitingToBegin && approaching.moveHeroRoutine != null;
+
+    internal void BeginApproach(NPCControlBase npc) => approaching = npc;
+
+    internal void EndApproach(NPCControlBase npc)
+    {
+        if (approaching != npc) return;
+        FollowDialogueMove();
+        approaching = null;
+        FaceDialogueTarget(npc);
+    }
+
+    private void FollowDialogueMove()
+    {
+        var position = transform.position;
+        position.x = Hornet.transform.position.x;
+        transform.position = position;
+        float speed = hornet_rb.linearVelocityX;
+        if (Mathf.Abs(speed) < 0.01f) return;
+        FaceDirection(speed > 0);
+        var animator = knight.GetComponent<tk2dSpriteAnimator>();
+        if (!animator.IsPlaying("Walk")) animator.Play("Walk");
+    }
+
+    internal void FaceDialogueTarget(NPCControlBase npc)
+    {
+        float delta = npc.transform.position.x + npc.centreOffset - transform.position.x;
+        if (Mathf.Abs(delta) > 0.01f) FaceDirection(delta > 0);
+    }
+
+    private void FaceDirection(bool right)
+    {
+        if (knight.cState.facingRight == right) return;
+        if (right) knight.FaceRight();
+        else knight.FaceLeft();
     }
 
     internal void BeginSlide(SlideSurface surface)
@@ -127,13 +173,14 @@ internal class KeepHornet : MonoBehaviour
         {
             hornet_rb.linearVelocityY = 0;
         }
-        if (Mathf.Abs(hornet_rb.linearVelocityX) > 1)
+        if (!IsApproaching && Mathf.Abs(hornet_rb.linearVelocityX) > 1)
         {
             hornet_rb.linearVelocityX = 0;
         }
     }
     private void OnDisable()
     {
+        approaching = null;
         RestoreSlideCollider();
         if (Launched == this) Launched = null;
         var hornet = HeroController.UnsafeInstance;
