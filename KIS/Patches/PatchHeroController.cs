@@ -584,16 +584,11 @@ public class Patch_HeroController_IsSwimming : GeneralPatch
 [HarmonyPatch(typeof(HeroController), "NotSwimming", MethodType.Normal)]
 public class Patch_HeroController_NotSwimming : GeneralPatch
 {
-    public static bool Prefix(HeroController __instance)
-    {
-        return true;
-    }
     public static void Postfix(HeroController __instance)
     {
-        if (KnightInSilksong.IsKnight)
-        {
-
-        }
+        if (!KnightInSilksong.IsKnight || __instance.cState.swimming) return;
+        var knight = Knight.HeroController.SilentInstance;
+        if (knight) knight.GetComponent<KnightWaterController>()?.ExitSurface();
     }
 }
 [HarmonyPatch(typeof(HeroController), "StartAnimationControlToIdle", MethodType.Normal)]
