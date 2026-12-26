@@ -5,11 +5,17 @@ internal class KeepHornet : MonoBehaviour
     private Vector2 boxSize;
     private Vector2 boxOffset;
     private Rigidbody2D hornet_rb;
+    private SlideSurface slide;
+    private BoxCollider2D slideCollider;
+    private Knight.HeroController knight;
+    private float slideSpeed, slideDecay;
+    internal static KeepHornet Launched { get; private set; }
     internal static bool test = false;
 
     private void Awake()
     {
         hornet_rb = Hornet.GetComponent<Rigidbody2D>();
+        knight = GetComponent<Knight.HeroController>();
     }
     private void Start()
     {
@@ -34,8 +40,67 @@ internal class KeepHornet : MonoBehaviour
     }
     private void Update()
     {
+        if (slide)
+        {
+            FollowSlide();
+            return;
+        }
         Hornet.transform.position = base.transform.position;
         LookingStateSync();
+    }
+
+    internal void BeginSlide(SlideSurface surface)
+    {
+        if (slide == surface) return;
+        slide = surface;
+        Launched = null;
+        var box = GetComponent<BoxCollider2D>();
+        if (box.enabled)
+        {
+            slideCollider = box;
+            box.enabled = false;
+        }
+        FollowSlide();
+        // Hold the low landing pose until native animation control resumes.
+        var animator = GetComponent<tk2dSpriteAnimator>();
+        animator.Play("Dash Down Land");
+        animator.Stop();
+    }
+
+    private void FollowSlide()
+    {
+        transform.position = Hornet.transform.position;
+        bool right = HeroController.instance.cState.facingRight;
+        if (knight.cState.facingRight == right) return;
+        if (right) knight.FaceRight();
+        else knight.FaceLeft();
+    }
+
+    internal void EndSlide(SlideSurface surface)
+    {
+        if (slide != surface) return;
+        FollowSlide();
+        RestoreSlideCollider();
+        knight.rb2d.linearVelocity = hornet_rb.linearVelocity;
+    }
+
+    private void RestoreSlideCollider()
+    {
+        if (slideCollider) slideCollider.enabled = true;
+        slideCollider = null;
+        slide = null;
+    }
+
+    internal void LaunchFromSlide(HeroController.DecayingVelocity boost)
+    {
+        Launched = this;
+        slideSpeed = boost.Velocity.x;
+        slideDecay = boost.Decay;
+    }
+
+    internal void ApplySlideSpeed(Knight.HeroController hero)
+    {
+        if (knight == hero) knight.rb2d.linearVelocityX += slideSpeed;
     }
 
     private void LookingStateSync()
@@ -51,6 +116,13 @@ internal class KeepHornet : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (slide) return;
+        if (Launched == this)
+        {
+            slideSpeed -= slideSpeed * slideDecay * Time.fixedDeltaTime;
+            if (knight.cState.onGround || knight.controlReqlinquished || Mathf.Abs(slideSpeed) < 0.1f)
+                Launched = null;
+        }
         if (Mathf.Abs(hornet_rb.linearVelocityY) > 1)
         {
             hornet_rb.linearVelocityY = 0;
@@ -62,6 +134,8 @@ internal class KeepHornet : MonoBehaviour
     }
     private void OnDisable()
     {
+        RestoreSlideCollider();
+        if (Launched == this) Launched = null;
         var hornet = HeroController.UnsafeInstance;
         if (hornet == null) return;
 
