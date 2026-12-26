@@ -180,9 +180,9 @@ internal class KeepHornet : MonoBehaviour
     }
     private void OnDisable()
     {
-        approaching = null;
         RestoreSlideCollider();
         if (Launched == this) Launched = null;
+        approaching = null;
         var hornet = HeroController.UnsafeInstance;
         if (hornet == null) return;
 
