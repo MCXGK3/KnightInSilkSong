@@ -23,6 +23,7 @@ internal class KeepHornet : MonoBehaviour
     }
     private void OnEnable()
     {
+        knight.OnHazardRespawn += NotifyHazardRespawn;
         base.transform.position = Hornet.transform.position;
         var box = Hornet.GetComponent<BoxCollider2D>();
         offset = box.offset;
@@ -132,8 +133,13 @@ internal class KeepHornet : MonoBehaviour
             hornet_rb.linearVelocityX = 0;
         }
     }
+    // Hornet's ProxyFSM normally forwards this to hazards waiting to re-arm.
+    // It is disabled while the Knight is active, and HK's proxy has no such event.
+    private static void NotifyHazardRespawn() => EventRegister.SendEvent("HAZARD RESPAWNED");
+
     private void OnDisable()
     {
+        if (knight) knight.OnHazardRespawn -= NotifyHazardRespawn;
         RestoreSlideCollider();
         if (Launched == this) Launched = null;
         var hornet = HeroController.UnsafeInstance;
@@ -144,7 +150,6 @@ internal class KeepHornet : MonoBehaviour
         box.size = boxSize;
         hornet.GetComponent<HeroWaterController>().enabled = true;
 
-        var knight = Knight.HeroController.SilentInstance;
         bool facingRight = knight != null ? knight.cState.facingRight : hornet.cState.facingRight;
         // The platform may have changed since OnEnable. Restore Hornet's native world size.
         KISHelper.SetWorldScale(hornet.transform, new(facingRight ? -1f : 1f, 1f));
