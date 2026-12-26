@@ -4,18 +4,12 @@ using KIS;
 [HarmonyPatch(typeof(Knight.HeroBox), "CheckForDamage", MethodType.Normal)]
 public class Patch_Knight_HeroBox_CheckForDamage : GeneralPatch
 {
-    public static DamagePropertyFlags flags;
-
-    public static void Postfix(Knight.HeroBox __instance, Collider2D otherCollider)
+    public static bool Prefix(Collider2D otherCollider)
     {
-        if (KnightInSilksong.IsKnight)
-        {
-            DamageHero component = otherCollider.gameObject.GetComponent<DamageHero>();
-            if (component != null && (!Knight.HeroController.instance.cState.shadowDashing /*|| !component.shadowDashHazard*/))
-            {
-                flags = component.damagePropertyFlags;
-            }
-        }
+        if (!KnightInSilksong.IsKnight || !otherCollider.TryGetComponent<DamageHero>(out var source))
+            return true;
+        // A planted stake keeps its collider and damage value for nail interaction.
+        return source.isActiveAndEnabled && source.CanCauseDamage;
     }
 }
 [HarmonyPatch(typeof(Knight.HeroBox), "ApplyBufferedHit", MethodType.Normal)]
@@ -23,17 +17,18 @@ public class Patch_Knight_HeroBox_ApplyBufferedHit : GeneralPatch
 {
     public static bool Prefix(Knight.HeroBox __instance)
     {
-        if (KnightInSilksong.IsKnight)
+        if (!KnightInSilksong.IsKnight) return true;
+        // Enemy hits can be buffered until LateUpdate. Use the actual source,
+        // not the flags from the last collider that touched the hero.
+        var obj = __instance.damagingObject;
+        if (!obj || !obj.TryGetComponent<DamageHero>(out var source)
+            || !source.isActiveAndEnabled || !source.CanCauseDamage)
         {
-            var field = Traverse.Create(__instance).Field("damageDealt");
-            if (field.GetValue<int>() > 0)
-            {
-                if ((Patch_Knight_HeroBox_CheckForDamage.flags & DamagePropertyFlags.Flame) != DamagePropertyFlags.None)
-                {
-                    field.SetValue(2);
-                }
-            }
+            __instance.isHitBuffered = false;
+            return false;
         }
+        if (__instance.damageDealt > 0 && (source.damagePropertyFlags & DamagePropertyFlags.Flame) != 0)
+            __instance.damageDealt = 2;
         return true;
     }
 }
