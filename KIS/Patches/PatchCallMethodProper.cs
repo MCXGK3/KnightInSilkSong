@@ -181,6 +181,13 @@ class PatchDoMethodCall : GeneralPatch
                     __instance.Finish();
                     return;
                 }
+                else if (__instance.methodName.value == "TakeSilk" && __instance.parameters.Length == 1
+                    && Patch_GetPlayerDataInt_OnEnter.IsWraith(__instance))
+                {
+                    KnightAcidMaggotController.DrainSoulForSilk(__instance.parameters[0].intValue);
+                    __instance.Finish();
+                    return;
+                }
                 else if (__instance.methodName.value == "TakeQuickDamageSimple")
                 {
                     bool temp_inv = Knight.PlayerData.instance.isInvincible;

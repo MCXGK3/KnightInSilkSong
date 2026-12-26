@@ -73,6 +73,14 @@ public class Patch_GetPlayerDataInt_OnEnter : GeneralPatch
 {
     public static bool Prefix(GetPlayerDataInt __instance)
     {
+        if (KnightInSilksong.IsKnight && __instance.intName.Value == "silk" && IsWraith(__instance))
+        {
+            int soul = KnightAcidMaggotController.GetTotalSoul(Knight.HeroController.SilentInstance);
+            const int unit = KnightAcidMaggotController.SoulPerSilk;
+            __instance.storeValue.Value = (soul + unit - 1) / unit;
+            __instance.Finish();
+            return false;
+        }
         if (KnightInSilksong.IsKnight && __instance.fsm.GetVariable<FsmBool>("FromKnight") != null && !KnightGetHornetPD.IsFromHornet(__instance.intName.Value))
         {
             __instance.storeValue.Value = Knight.PlayerData.instance.GetInt(__instance.intName.Value);
@@ -81,9 +89,8 @@ public class Patch_GetPlayerDataInt_OnEnter : GeneralPatch
         }
         return true;
     }
-    public static void Postfix(GetPlayerDataInt __instance)
-    {
-    }
+    internal static bool IsWraith(FsmStateAction action) =>
+        action.Fsm.Name == "Control" && action.Owner.name.StartsWith("Wraith", StringComparison.Ordinal);
 }
 [HarmonyPatch(typeof(GetPlayerDataString), "OnEnter", MethodType.Normal)]
 public class Patch_GetPlayerDataString_OnEnter : GeneralPatch
