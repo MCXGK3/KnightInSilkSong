@@ -93,12 +93,31 @@ internal static class HandlePlayerData
 [HarmonyPatch(typeof(PlayerData), "SetBool")]
 class Patch_PlayerData_SetBool : GeneralPatch
 {
+    private static WeakReference<Knight.PlayerData> mirroredInvincibility;
+
     static void Prefix(PlayerData __instance, string boolName, out bool __state)
     {
         __state = boolName == "atBench" && __instance != null && __instance.atBench;
     }
     static void Postfix(string boolName, bool value, bool __state)
     {
+        if (boolName == nameof(PlayerData.isInvincible))
+        {
+            // A scene may start protection on the Knight and end it on Hornet.
+            // Only release the flag we added, on the same save and outside
+            // the Knight's own no-damage mode.
+            if (value && KnightInSilksong.IsKnight && !Knight.PlayerData.instance.isInvincible)
+                mirroredInvincibility = new(Knight.PlayerData.instance);
+            if (!value && mirroredInvincibility != null)
+            {
+                var knight = Knight.HeroController.SilentInstance;
+                if (!KnightInSilksong.IsKnight && knight && knight.damageMode != GlobalEnums.DamageMode.NO_DAMAGE
+                    && mirroredInvincibility.TryGetTarget(out var data) && data == knight.playerData)
+                    data.isInvincible = false;
+                mirroredInvincibility = null;
+            }
+        }
+
         if (KnightInSilksong.IsKnight)
         {
             try
