@@ -112,8 +112,9 @@ class Patch_PlayerData_SetBool : GeneralPatch
             {
                 var knight = Knight.HeroController.SilentInstance;
                 if (!KnightInSilksong.IsKnight && knight && knight.damageMode != GlobalEnums.DamageMode.NO_DAMAGE
-                    && mirroredInvincibility.TryGetTarget(out var data) && data == knight.playerData)
-                    data.isInvincible = false;
+                    && mirroredInvincibility.TryGetTarget(out var data) && data == knight.playerData
+                    && data == Knight.PlayerData.instance)
+                    data.SetBool(nameof(data.isInvincible), false);
                 mirroredInvincibility = null;
             }
         }
