@@ -25,6 +25,8 @@ public class Patch_SetHP_OnEnter : GeneralPatch
             Source = __instance.Owner,
             AttackType = AttackTypes.Generic,
             DamageDealt = damage,
+            // The summon FSM already computed the final damage.
+            DamageScalingLevel = -1,
             Multiplier = 1f,
             SpecialType = (SpecialTypes)KnightInSilksong.KnightDamage,
             IsHeroDamage = true,
