@@ -108,14 +108,15 @@ class Patch_PlayerData_SetBool : GeneralPatch
             // the Knight's own no-damage mode.
             if (value && KnightInSilksong.IsKnight && !Knight.PlayerData.instance.isInvincible)
                 mirroredInvincibility = new(Knight.PlayerData.instance);
-            if (!value && mirroredInvincibility != null)
+            if (!value && mirroredInvincibility is { } pending)
             {
+                // Consume the grant before a SetBool hook can forward the release back to Hornet.
+                mirroredInvincibility = null;
                 var knight = Knight.HeroController.SilentInstance;
                 if (!KnightInSilksong.IsKnight && knight && knight.damageMode != GlobalEnums.DamageMode.NO_DAMAGE
-                    && mirroredInvincibility.TryGetTarget(out var data) && data == knight.playerData
+                    && pending.TryGetTarget(out var data) && data == knight.playerData
                     && data == Knight.PlayerData.instance)
                     data.SetBool(nameof(data.isInvincible), false);
-                mirroredInvincibility = null;
             }
         }
 
