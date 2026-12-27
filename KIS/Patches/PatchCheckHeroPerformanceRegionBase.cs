@@ -11,6 +11,8 @@ public class Patch_CheckHeroPerformanceRegionBase_DoAction : GeneralPatch
         if (!KnightInSilksong.IsKnight || !__instance.IsActive || HeroPerformanceRegion.IsPerforming)
             return true;
 
+        if (DreamNailInteraction.IsOpeningGrandGate(__instance)) return false;
+
         var knight = Knight.HeroController.SilentInstance;
         var region = HeroPerformanceRegion._instance;
         if (!knight || !region) return true;
@@ -25,6 +27,8 @@ public class Patch_CheckHeroPerformanceRegionBase_DoAction : GeneralPatch
             ? region.InternalGetAffectedRangeWithRadius(target, __instance.TargetRadius)
             : region.InternalGetAffectedRange(target, !__instance.UseNeedolinRange);
         if (state == HeroPerformanceRegion.AffectedState.None) return true;
+
+        if (DreamNailInteraction.TryInteract(__instance, state)) return false;
 
         __instance.affectedState = state;
         __instance.delay = 0f;
