@@ -112,7 +112,7 @@ internal class PreProcess : IModule
         knight.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeRotation;
         knight.AddComponent<KeepHornet>();
         knight.AddComponent<KnightWaterController>();
-        knight.AddComponent<KnightSaltController>();
+        knight.AddComponent<KnightEnvironmentController>();
         knight.AddComponent<KnightAcidMaggotController>();
         knight.AddComponent<DreamHelper>();
 
