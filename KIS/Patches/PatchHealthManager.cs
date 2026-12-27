@@ -106,6 +106,9 @@ public class Patch_HealthManager_ApplyDamageScaling : GeneralPatch
             if (KnightInSilksong.apply_damage_scaling.Value == false) return true;
             if ((((int)hitInstance.SpecialType) & KnightInSilksong.KnightDamage) != 0)
             {
+                // Negative levels opt out of nail scaling. Native scaling treats them as 1x.
+                if (hitInstance.DamageScalingLevel < 0) return true;
+
                 int level = (Knight.PlayerData.instance.nailDamage / 4) - 1;
                 float multFromLevel = __instance.damageScaling.GetMultFromLevel(level);
                 hitInstance.DamageDealt = Mathf.RoundToInt((float)hitInstance.DamageDealt * multFromLevel);
