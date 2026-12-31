@@ -11,6 +11,15 @@ internal sealed class KnightWaterController : MonoBehaviour
     private PlayMakerFSM surface;
     private FsmFloat swimSpeed;
 
+    internal void ExitSurface()
+    {
+        // Walking or tumbling out bypasses Jump Out. Stop the repeating velocity
+        // action, but leave the jump's Frame -> Regain Control sequence alone.
+        if (surface && surface.isActiveAndEnabled &&
+            surface.ActiveStateName is "Enter" or "Start Swimming?" or "Idle" or "Swim Left" or "Swim Right")
+            surface.SendEvent("LEAVING SCENE");
+    }
+
     internal bool IsSettledOnSurface()
     {
         var fsm = surface ? surface : gameObject.LocateMyFSM("Surface Water");
