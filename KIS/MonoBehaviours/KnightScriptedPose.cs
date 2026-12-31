@@ -23,6 +23,8 @@ internal sealed class KnightScriptedPose : MonoBehaviour
         "Collect Stand 2" => "Collect Normal 2",
         "Collect Stand 3" or "Collect Normal 3 Q" => "Collect Normal 3",
         "Collect Memory Orb" or "Collect Silk Heart" => "Collect Magical 1",
+        "Bellway Call" => "Challenge Start",
+        "Fast Travel Leap" => "Airborne",
         "Weaver Pray Prepare" or "Weaver Pray Prepare Front" => "Focus",
         "Weaver Pray" or "Bind Silk" or "Bind Silk FirstWeaver" or "Bind Silk Quick" or "Bind Silk Loop" => "Focus Get",
         "Weaver Pray End" => "Focus End",
