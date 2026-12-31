@@ -101,23 +101,16 @@ class Patch_PlayerData_SetBool : GeneralPatch
     }
     static void Postfix(string boolName, bool value, bool __state)
     {
-        if (boolName == nameof(PlayerData.isInvincible))
+        bool isInvincibility = boolName == nameof(PlayerData.isInvincible);
+        if (isInvincibility && !value && mirroredInvincibility is { } pending)
         {
-            // A scene may start protection on the Knight and end it on Hornet.
-            // Only release the flag we added, on the same save and outside
-            // the Knight's own no-damage mode.
-            if (value && KnightInSilksong.IsKnight && !Knight.PlayerData.instance.isInvincible)
-                mirroredInvincibility = new(Knight.PlayerData.instance);
-            if (!value && mirroredInvincibility is { } pending)
-            {
-                // Consume the grant before a SetBool hook can forward the release back to Hornet.
-                mirroredInvincibility = null;
-                var knight = Knight.HeroController.SilentInstance;
-                if (!KnightInSilksong.IsKnight && knight && knight.damageMode != GlobalEnums.DamageMode.NO_DAMAGE
-                    && pending.TryGetTarget(out var data) && data == knight.playerData
-                    && data == Knight.PlayerData.instance)
-                    data.SetBool(nameof(data.isInvincible), false);
-            }
+            // Consume the grant before a SetBool hook can forward the release back to Hornet.
+            mirroredInvincibility = null;
+            var knight = Knight.HeroController.SilentInstance;
+            if (!KnightInSilksong.IsKnight && knight && knight.damageMode != GlobalEnums.DamageMode.NO_DAMAGE
+                && pending.TryGetTarget(out var data) && data == knight.playerData
+                && data == Knight.PlayerData.instance && data.isInvincible)
+                data.SetBool(nameof(data.isInvincible), false);
         }
 
         if (KnightInSilksong.IsKnight)
@@ -127,7 +120,12 @@ class Patch_PlayerData_SetBool : GeneralPatch
 
                 if (!SyncManager.Instance.IsWatching(boolName) && !BlackList.IsBlackListed(boolName))
                 {
-                    Knight.PlayerData.instance.SetBool(boolName, value);
+                    var pd = Knight.PlayerData.instance;
+                    bool granting = isInvincibility && value && !pd.isInvincible;
+                    pd.SetBool(boolName, value);
+                    // A sync rule or an add-on can suppress the grant. Only release protection we applied.
+                    if (granting && pd.isInvincible && pd == Knight.PlayerData.instance)
+                        mirroredInvincibility = new(pd);
                 }
 
                 if (boolName == "atBench" && value != __state)
