@@ -5,6 +5,15 @@ using System.Reflection.Emit;
 [HarmonyPatch(typeof(Knight.HeroController), "CheckStillTouchingWall")]
 public class Patch_HeroController_CheckStillTouchingWall : GeneralPatch
 {
+    // An upward dash can brush a side wall. Its impact is handled by ceiling contacts.
+    public static bool Prefix(Knight.HeroController __instance, ref bool __result)
+    {
+        if (!__instance.cState.superDashing || !__instance.TryGetComponent<UpwardSuperDash>(out var dash)
+            || !dash.Flying) return true;
+        __result = false;
+        return false;
+    }
+
     private static NonSlider GetActiveNonSlider(Component component)
     {
         var nonSlider = component.GetComponent<NonSlider>();

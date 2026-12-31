@@ -94,6 +94,7 @@ public class WithModMenu : ICompatibility
 
         mainScreen.Add(GenerateLocalizedBoolElement(KnightGameplayOptions.SingleWallJump, LangKey.MM_SINGLE_WALL_JUMP.Localize()));
         mainScreen.Add(GenerateLocalizedBoolElement(KnightGameplayOptions.PogoRings, LangKey.MM_POGO_RINGS.Localize()));
+        mainScreen.Add(GenerateLocalizedBoolElement(KnightGameplayOptions.UpwardSuperDash, LangKey.MM_UPWARD_SUPER_DASH.Localize()));
         mainScreen.Add(GenerateLocalizedBoolElement(KnightGameplayOptions.AssistPlatforms, LangKey.MM_ASSIST_PLATFORMS.Localize()));
 
         PaginatedMenuScreen slotScreen = new("KIS-Save");
