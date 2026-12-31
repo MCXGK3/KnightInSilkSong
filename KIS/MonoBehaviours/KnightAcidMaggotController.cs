@@ -90,28 +90,6 @@ internal sealed class KnightAcidMaggotController : MonoBehaviour
         }
     }
 
-    internal static bool ApplyTagDamageToKnight(DamageTag.DamageTagInstance damageTagInstance)
-    {
-        var hc = Knight.HeroController.SilentInstance;
-        if (!hc || !hc.isActiveAndEnabled || hc.playerData == null) return false;
-        if (hc.cState.dead || hc.cState.hazardDeath || hc.cState.transitioning) return false;
-
-        int amount = damageTagInstance.amount;
-        if (amount <= 0) return true;
-
-        if (!hc.takeNoDamage && !hc.playerData.invinciTest)
-        {
-            hc.audioCtrl?.PlaySound(HeroSounds.TAKE_HIT);
-            hc.TakeHealth(amount);
-            if (hc.playerData.health <= 0)
-            {
-                hc.StartCoroutine(hc.Die());
-            }
-        }
-
-        return true;
-    }
-
     internal static bool TryConsumeMaggotOnFocusHeal(Knight.HeroController hc)
     {
         if (!KnightInSilksong.IsKnight || !hc) return false;

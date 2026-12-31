@@ -1,6 +1,7 @@
+using GlobalEnums;
 using KIS;
 
-internal sealed class KnightSaltController : MonoBehaviour
+internal sealed class KnightEnvironmentController : MonoBehaviour
 {
     private Knight.HeroController knight;
     private bool wasGrounded;
@@ -35,11 +36,47 @@ internal sealed class KnightSaltController : MonoBehaviour
 
         // SaltWater and DeepSaltRegion already track Hornet's collider. Some salt
         // regions apply on land, so the surface-water FSM must not gate this tick.
-        hornet.TickSaltEffect(!state.focusing && !hornet.cState.isBinding);
+        bool canAccumulate = !state.focusing && !hornet.cState.isBinding;
+        hornet.TickSaltEffect(canAccumulate);
 
         // TakeSaltDamage runs the game's protections and starts Die(Salt) itself.
         // Mirror a confirmed death without starting a second PlayerDead coroutine.
-        if (hornet.cState.dead) MirrorSaltDeath();
+        if (hornet.cState.dead)
+        {
+            MirrorSaltDeath();
+            return;
+        }
+
+        // Keep Hornet's frost meter and damage timer across switches, including thawing.
+        hornet.TickFrostEffect(canAccumulate);
+    }
+
+    internal static bool ApplyDamage(int amount, bool preventDeath = false, bool playHitSound = true)
+    {
+        var hc = Knight.HeroController.SilentInstance;
+        if (!hc || !hc.isActiveAndEnabled || hc.playerData == null) return false;
+        if (hc.cState.dead || hc.cState.hazardDeath || hc.cState.transitioning) return false;
+
+        if (preventDeath)
+        {
+            // TakeHealth consumes Lifeblood first and adjusts full health for a shell binding.
+            var pd = hc.playerData;
+            int health = pd.health == pd.maxHealth ? pd.CurrentMaxHealth : pd.health;
+            amount = Mathf.Min(amount, health + pd.healthBlue - 1);
+        }
+        if (amount <= 0) return true;
+
+        if (!hc.takeNoDamage && !hc.playerData.invinciTest)
+        {
+            if (playHitSound) hc.audioCtrl?.PlaySound(HeroSounds.TAKE_HIT);
+            hc.TakeHealth(amount);
+            if (hc.playerData.health <= 0)
+            {
+                hc.StartCoroutine(hc.Die());
+            }
+        }
+
+        return true;
     }
 
     private void MirrorSaltDeath()

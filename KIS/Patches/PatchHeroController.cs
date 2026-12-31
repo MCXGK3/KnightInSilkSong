@@ -724,6 +724,30 @@ public class Patch_HeroController_TakeSilk : GeneralPatch
         }
     }
 }
+// Both ambient cold and frost tags go through TakeFrostDamage. Keep its screen
+// flash and water cooldown, but resolve the hit against the active Knight.
+[HarmonyPatch(typeof(HeroController), nameof(HeroController.DoSpecialDamage))]
+public class Patch_HeroController_DoSpecialDamage : GeneralPatch
+{
+    public static bool Prefix(HeroController __instance, int damageAmount, bool playEffects,
+        string damageEvent, HeroController.DeathTypes deathType)
+    {
+        if (!KnightInSilksong.IsKnight || deathType != HeroController.DeathTypes.Frost) return true;
+
+        var invincibility = CheatManager.Invincibility;
+        if (!__instance.takeNoDamage && !__instance.cState.transitioning
+            && ToolItemManager.ActiveState != ToolsActiveStates.Cutscene
+            && invincibility is CheatManager.InvincibilityStates.Off or CheatManager.InvincibilityStates.PreventDeath)
+            KnightEnvironmentController.ApplyDamage(damageAmount,
+                preventDeath: invincibility == CheatManager.InvincibilityStates.PreventDeath, playHitSound: playEffects);
+
+        // woundFrostAudioTable contains Hornet's voice. Keep the Knight's own hit sound.
+        if (playEffects && __instance.damageEffectFSM && __instance.damageEffectFSM.isActiveAndEnabled)
+            __instance.damageEffectFSM.SendEvent(damageEvent);
+        EventRegister.SendEvent(EventRegisterEvents.HeroDamagedExtra);
+        return false;
+    }
+}
 [HarmonyPatch(typeof(HeroController), nameof(HeroController.ApplyTagDamage), MethodType.Normal)]
 public class Patch_HeroController_ApplyTagDamage : GeneralPatch
 {
@@ -732,7 +756,7 @@ public class Patch_HeroController_ApplyTagDamage : GeneralPatch
         var tag = damageTagInstance;
         if (KnightInSilksong.IsKnight && tag.specialDamageType != DamageTag.SpecialDamageTypes.Frost)
         {
-            __result = KnightAcidMaggotController.ApplyTagDamageToKnight(tag);
+            __result = KnightEnvironmentController.ApplyDamage(tag.amount);
             return false;
         }
         return true;
