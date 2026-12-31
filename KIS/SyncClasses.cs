@@ -79,6 +79,11 @@ internal partial class SyncManager
         }
         protected virtual void _SetKDValue(object value)
         {
+            if (KDPath is nameof(kd.hasDreamNail) or nameof(kd.hasDreamGate) or nameof(kd.dreamNailUpgraded))
+            {
+                kd.SetBool(KDPath, Convert.ToBoolean(value));
+                return;
+            }
             if (kd.GetType().GetField(KDPath) != null)
             {
                 kd.GetType().GetField(KDPath).SetValue(kd, Convert.ChangeType(value, kd.GetType().GetField(KDPath).FieldType));

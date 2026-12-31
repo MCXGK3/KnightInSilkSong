@@ -50,6 +50,21 @@ internal partial class SyncManager
     }
 
 
+    internal static void UpgradeDreamNailRules(List<SyncBaseInfo> rules)
+    {
+        // Older saves already have the two ordinary mappings. Leave custom
+        // sources and any existing rule for the Awoken Dream Nail alone.
+        bool HasDefault(string source, string target) =>
+            rules.Any(r => r.hdPath == source && r.kdPath == target && r.operation == nameof(SyncMode.EQUAL));
+
+        if (rules == null || rules.Any(r => r.kdPath == nameof(kd.dreamNailUpgraded))
+            || rules.Count(r => r.kdPath is nameof(kd.hasDreamNail) or nameof(kd.hasDreamGate)) != 2
+            || !HasDefault(nameof(hd.hasNeedolin), nameof(kd.hasDreamNail))
+            || !HasDefault(nameof(hd.UnlockedFastTravelTeleport), nameof(kd.hasDreamGate))) return;
+
+        rules.Add(SameValueSync(nameof(hd.hasNeedolinMemoryPowerup), nameof(kd.dreamNailUpgraded)));
+    }
+
     public static List<SyncBaseInfo> DefaultConfig()
     {
         return [
@@ -78,6 +93,7 @@ internal partial class SyncManager
             //misc
             SameValueSync(nameof(hd.hasNeedolin), nameof(kd.hasDreamNail)),
             SameValueSync(nameof(hd.UnlockedFastTravelTeleport), nameof(kd.hasDreamGate)),
+            SameValueSync(nameof(hd.hasNeedolinMemoryPowerup), nameof(kd.dreamNailUpgraded)),
             SameValueSync(nameof(hd.permadeathMode), nameof(kd.permadeathMode)),
             SameNameSync(nameof(hd.bossRushMode)),
             SameValueSync(nameof(hd.HasBoundCrestUpgrader), nameof(kd.salubraBlessing)),

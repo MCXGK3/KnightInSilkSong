@@ -82,6 +82,7 @@ public static class SyncVariableRegistry
             displayValues: [0, 1, 2, 3, 4], storeValues: [0, 1, 2, 3, 4]),
         CreateInfo<bool>(nameof(hd.hasNeedolin), new("UI", "INV_NAME_SKILL_NEEDOLIN")),
         CreateInfo<bool>(nameof(hd.UnlockedFastTravelTeleport), new("UI", "INV_NAME_SKILL_BELLBEAST_MELODY")),
+        CreateInfo<bool>(nameof(hd.hasNeedolinMemoryPowerup), new("UI", "INV_NAME_SKILL_MEMORY_MELODY")),
         CreateInfo<int>(nameof(hd.permadeathMode), new("MainMenu", "MODE_STEEL"),
             displayValues: [MoreLanguge.On, MoreLanguge.Off],
             storeValues: [PermadeathModes.On, PermadeathModes.Off]),
@@ -119,6 +120,7 @@ public static class SyncVariableRegistry
 
         CreateInfo<bool>(nameof(kd.hasDreamNail), LangKey.DEBUG_DREAM_NAIL_NAME.Localize()),
         CreateInfo<bool>(nameof(kd.hasDreamGate), LangKey.DEBUG_DREAM_GATE_NAME.Localize()),
+        CreateInfo<bool>(nameof(kd.dreamNailUpgraded), LangKey.DEBUG_AWOKEN_DREAM_NAIL_NAME.Localize()),
         CreateInfo<int>(nameof(kd.permadeathMode), new("MainMenu", "MODE_STEEL"),
             displayValues: [MoreLanguge.On, MoreLanguge.Off], storeValues: [1, 0]),
         CreateInfo<bool>(nameof(kd.bossRushMode), LangKey.MM_BOSSRUSH_MODE.Localize()),
