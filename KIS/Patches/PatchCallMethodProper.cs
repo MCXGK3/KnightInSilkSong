@@ -263,12 +263,6 @@ class PatchDoMethodCall : GeneralPatch
                     __instance.Finish();
                     return;
                 }
-                else if (__instance.methodName.value == "EnterUpdraft" && PrepatcherPlugin.PlayerDataAccess.hasBrolly)
-                {
-                    // InfiniteAirJumpEnabled already observes Hornet's nested updraft count.
-                    Knight.HeroController.instance.airDashed = false;
-                    Knight.HeroController.instance.doubleJumped = false;
-                }
                 else if (__instance.methodName.value == "StartAnimationControlToIdle")
                 {
                     HeroController.instance.StartAnimationControlToIdle();

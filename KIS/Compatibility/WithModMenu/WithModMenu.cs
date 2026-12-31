@@ -93,6 +93,7 @@ public class WithModMenu : ICompatibility
         mainScreen.Add(GenerateLocalizedFloatElement(KP.knight_scaleY, true, LangKey.MM_KNIGHT_SCALE_Y.Localize(), 1, 3, 11));
 
         mainScreen.Add(GenerateLocalizedBoolElement(KnightGameplayOptions.SingleWallJump, LangKey.MM_SINGLE_WALL_JUMP.Localize()));
+        mainScreen.Add(GenerateLocalizedBoolElement(KnightGameplayOptions.UpdraftGlide, LangKey.MM_UPDRAFT_GLIDE.Localize()));
         mainScreen.Add(GenerateLocalizedBoolElement(KnightGameplayOptions.PogoRings, LangKey.MM_POGO_RINGS.Localize()));
         mainScreen.Add(GenerateLocalizedBoolElement(KnightGameplayOptions.AssistPlatforms, LangKey.MM_ASSIST_PLATFORMS.Localize()));
 

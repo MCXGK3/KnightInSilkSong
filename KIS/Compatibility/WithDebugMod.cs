@@ -75,6 +75,13 @@ namespace KIS.Compatibility
 
         public void Update()
         {
+            bool infiniteJump = PlayerData.instance?.infiniteAirJump ?? false;
+            if (infinite_jump != infiniteJump)
+            {
+                infinite_jump = infiniteJump;
+                pd?.SetBool(nameof(Knight.PlayerData.infiniteAirJump), infiniteJump);
+            }
+
             bool debugInvincible = DebugMod.DebugMod.Invincible;
             if (pd != null)
             {
@@ -142,7 +149,6 @@ namespace KIS.Compatibility
                 }
             }
             Knight.HeroBox.inactive = DebugMod.DebugMod.heroColliderDisabled;
-            infinite_jump = PlayerData.instance?.infiniteAirJump ?? false;
         }
 
         #region SaveState
