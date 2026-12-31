@@ -8,6 +8,10 @@ public class Patch_PlayMakerFSM_Start : GeneralPatch
 {
     public static bool Prefix(PlayMakerFSM __instance)
     {
+        if (__instance.FsmName is "Interaction" or "Hero Fling Out"
+            && __instance.gameObject.name.StartsWith("Bone Beast NPC", StringComparison.Ordinal))
+            BellwayTravel.BindBody(__instance);
+
         if (KnightInSilksong.IsKnight)
         {
             string fsmName = __instance.FsmName.ToLower();
