@@ -42,7 +42,7 @@ public class Patch_Knight_PlayerData_GetBool : GeneralPatch
     {
         if (boolName == nameof(PlayerData.hasWalljump))
         {
-            __result |= !Give_One_WallJump.used_walljump;
+            __result |= KnightGameplayOptions.SingleWallJump.Value && !Give_One_WallJump.used_walljump;
             return;
         }
         return;

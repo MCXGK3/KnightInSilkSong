@@ -79,6 +79,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
     private void Awake()
     {
         logger = Logger;
+        KnightGameplayOptions.Bind(Config);
         allowLog = Config.Bind<bool>("General", "AllowLog", false);
         toggleButton = Config.Bind<KeyCode>("General", "ToggleButton", KeyCode.F5);
         apply_damage_scaling = Config.Bind("Play",
