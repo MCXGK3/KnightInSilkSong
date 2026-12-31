@@ -388,6 +388,7 @@ public partial class KnightInSilksong : BaseUnityPlugin
         knight.GetComponent<Knight.HeroController>().softLandingEffectPrefab = HeroController.instance.softLandingEffectPrefab;
         GameObject.Instantiate(knight);
         SetupKnightAudio();
+        KnightController.gameObject.AddComponent<UpwardSuperDash>();
 
         var arts = KnightController.gameObject.LocateMyFSM("Nail Arts");
         arts.AddCustomAction("G Slash", HeroController.instance.ClearSaltHit);

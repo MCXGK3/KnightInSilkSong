@@ -126,6 +126,8 @@ public class Patch_HeroController_LeaveScene : GeneralPatch
             var knight = Knight.HeroController.instance;
             if (knight.cState.superDashing)
             {
+                if (knight.TryGetComponent<UpwardSuperDash>(out var dash))
+                    dash.LeaveScene(gate);
                 knight.SetSuperDashExit();
                 if (knight.superDash != null)
                     knight.superDash.SendEvent("LEAVING SCENE");
@@ -179,7 +181,11 @@ public class Patch_HeroController_EnterScene : GeneralPatch
                 // Vanilla GatePosition.door waits 0.165s in EnterHeroSubFadeUp before exiting the door;
                 // Knight's door branch lacks that wait, causing it to finish ~165ms ahead of Hornet.
                 float knightDelay = position == GatePosition.door ? delayBeforeEnter + 0.165f : delayBeforeEnter;
-                GameManager.instance.StartCoroutine(knight.EnterScene(enterGate, knightDelay));
+                var entry = knight.EnterScene(enterGate, knightDelay);
+                if (position == GatePosition.bottom && knight.exitedSuperDashing
+                    && knight.TryGetComponent<UpwardSuperDash>(out var dash) && dash.Entering)
+                    entry = dash.EnterScene(entry);
+                GameManager.instance.StartCoroutine(entry);
             }
             position.LogInfo();
             "EnterScene Patch".LogInfo();
