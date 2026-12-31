@@ -206,19 +206,14 @@ public class Give_One_WallJump : GeneralPatch
 
 
 }
-[HarmonyPatch(typeof(Knight.HeroController), "CanInfiniteAirJump", MethodType.Normal)]
-public class Patch_Knight_HeroController_CanInfiniteAirJump : GeneralPatch
+// The KnightCore getter also treats updrafts as infinite jumps. Keep only
+// the explicit debug ability now that currents have their own movement.
+[HarmonyPatch(typeof(Knight.HeroController), "InfiniteAirJumpEnabled", MethodType.Getter)]
+public class Patch_Knight_HeroController_InfiniteAirJumpEnabled : GeneralPatch
 {
     public static void Postfix(Knight.HeroController __instance, ref bool __result)
     {
-
-        if (__result)
-        {
-            var animator = Knight.HeroController.instance.GetComponent<tk2dSpriteAnimator>();
-            animator.Stop();
-            animator.state.LogInfo();
-        }
-
+        __result &= __instance.playerData.infiniteAirJump;
     }
 }
 [HarmonyPatch]
