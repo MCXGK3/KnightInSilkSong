@@ -17,6 +17,7 @@ public class SlotData
     {
         this.slot = slot;
         slot_file = new(slot_setting_path, true);
+        syncConfigVersion = slot_file.Bind(general, "SyncConfigVersion", 0, "Version of the saved sync rules");
         sync = slot_file.Bind<bool>(general, "Sync", false, "make knight sync with hornet in this save");
         // once_walljump = slot_file.Bind<bool>(gameplay, "OnceWallJump", true, "Use the one-time-use walljump instead of wall scrambling");
         // inf_jump_in_wind = slot_file.Bind<bool>(gameplay, "InfJumpInWind", true, "Jump infinitely in air columns instead of mantle");
@@ -24,6 +25,7 @@ public class SlotData
         // upward_superdash = slot_file.Bind<bool>(gameplay, "UpwardSuperDash", true, "Use upward superdash instead of upward harpoon");
     }
     int? slot = null;
+    private readonly ConfigEntry<int> syncConfigVersion;
     ConfigFile slot_file;
     public ConfigEntry<bool> sync;
     // public ConfigEntry<bool> once_walljump;
@@ -34,10 +36,8 @@ public class SlotData
     public Knight.PlayerData playerData;
     private void Setting2Default()
     {
-        foreach (var set in slot_file)
-        {
-            set.Value.BoxedValue = set.Value.DefaultValue;
-        }
+        // SyncConfig.json survives a slot reset, so its schema version must too.
+        sync.Value = (bool)sync.DefaultValue;
     }
     public static void DeleteSave(int slot)
     {
@@ -115,6 +115,8 @@ public class SlotData
         if (baseInfos != null)
         {
             File.WriteAllText(sync_config_path, JsonConvert.SerializeObject(baseInfos, Formatting.Indented));
+            // Once saved, an omitted rule is the player's choice.
+            if (syncConfigVersion.Value < 1) syncConfigVersion.Value = 1;
         }
     }
     public void LoadSyncConfig()
@@ -124,6 +126,7 @@ public class SlotData
             try
             {
                 baseInfos = JsonConvert.DeserializeObject<List<SyncBaseInfo>>(File.ReadAllText(sync_config_path));
+                if (syncConfigVersion.Value < 1) UpgradeDreamNailRules(baseInfos);
                 return;
             }
             catch (Exception e)

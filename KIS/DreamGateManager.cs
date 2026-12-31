@@ -72,7 +72,7 @@ internal static class DreamGateManager
             dreamNail.InsertCustomAction("Can Set?", (fsm) =>
             {
                 var k = Knight.HeroController.SilentInstance;
-                if (k == null || !CanUseDreamGateHere(k.transform.position))
+                if (k == null || !Knight.PlayerData.instance.hasDreamGate || !CanUseDreamGateHere(k.transform.position))
                 {
                     fsm.SendEvent("FAIL");
                     return;
@@ -113,7 +113,8 @@ internal static class DreamGateManager
                 var k = Knight.HeroController.SilentInstance;
                 var kpd = Knight.PlayerData.instance;
                 string targetScene = kpd?.GetString("dreamGateScene");
-                if (k == null || string.IsNullOrEmpty(targetScene) || !CanUseDreamGateHere(k.transform.position))
+                if (k == null || kpd == null || !kpd.hasDreamGate || string.IsNullOrEmpty(targetScene)
+                    || !CanUseDreamGateHere(k.transform.position))
                 {
                     fsm.SendEvent("FAIL");
                     return;
