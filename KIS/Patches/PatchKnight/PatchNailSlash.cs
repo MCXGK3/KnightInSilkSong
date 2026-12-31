@@ -1,4 +1,5 @@
 using UnityEngine.SceneManagement;
+using KIS;
 
 [HarmonyPatch(typeof(Knight.NailSlash), "FixedUpdate")]
 public class Patch_NailSlash_FixedUpdate : GeneralPatch
@@ -22,15 +23,25 @@ public class Patch_NailSlash_FixedUpdate : GeneralPatch
 [HarmonyPatch(typeof(Knight.NailSlash), "OnTriggerEnter2D")]
 public class Patch_NailSlash_OnTriggerEnter2D : GeneralPatch
 {
-    public static bool Prefix(Knight.NailSlash __instance, Collider2D otherCollider)
+    public static bool Prefix(Knight.NailSlash __instance, Collider2D otherCollider, out NonBouncer __state)
     {
-        if (!PrepatcherPlugin.PlayerDataAccess.hasHarpoonDash)
+        __state = null;
+        if (!otherCollider || !PrepatcherPlugin.PlayerDataAccess.hasHarpoonDash)
             return true;
 
-        if (otherCollider.gameObject.tag == "Harpoon Ring")
+        bool ringHit = otherCollider.CompareTag("Harpoon Ring");
+        if (!KnightGameplayOptions.PogoRings.Value)
+            return !ringHit || __instance.slashAngle != 270f;
+
+        if (ringHit)
         {
             GameObject ring = otherCollider.gameObject;
-            UnityEngine.Object.Destroy(ring.GetComponent<NonBouncer>());
+            // Only override the ring during this hit. Hornet must keep its original behaviour.
+            if (ring.TryGetComponent<NonBouncer>(out var blocker) && blocker.active)
+            {
+                __state = blocker;
+                blocker.active = false;
+            }
             $"Hit ring {ring.name}".LogInfo();
 
             PlayMakerFSM rideFSM = null;
@@ -89,6 +100,12 @@ public class Patch_NailSlash_OnTriggerEnter2D : GeneralPatch
             return false;
         }
         return true;
+    }
+
+    public static void Finalizer(NonBouncer __state)
+    {
+        if (__state)
+            __state.active = true;
     }
 
     private static void openHarpoonGate(GameObject gate)

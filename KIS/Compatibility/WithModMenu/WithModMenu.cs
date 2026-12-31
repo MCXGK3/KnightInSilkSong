@@ -84,13 +84,17 @@ public class WithModMenu : ICompatibility
 
     private SelectableElement GenerateMenu()
     {
-        SimpleMenuScreen mainScreen = new("KnightInSilksong");
+        ScrollingMenuScreen mainScreen = new("KnightInSilksong");
         mainScreen.Add(GenerateLocalizedBoolElement(KP.allowLog, LangKey.MM_ALLOW_LOG.Localize()));
         mainScreen.Add(GenerateLocalizedKeyCodeElement(KP.toggleButton, LangKey.MM_TOGGLE_BUTTON.Localize()));
         mainScreen.Add(GenerateLocalizedBoolElement(KP.apply_damage_scaling, LangKey.MM_APPLY_DAMAGE_SCALING.Localize()));
         mainScreen.Add(GenerateLocalizedBoolElement(KP.default_sync, LangKey.MM_DEFAULT_SYNC.Localize()));
         mainScreen.Add(GenerateLocalizedFloatElement(KP.knight_scaleX, true, LangKey.MM_KNIGHT_SCALE_X.Localize(), 1, 3, 11));
         mainScreen.Add(GenerateLocalizedFloatElement(KP.knight_scaleY, true, LangKey.MM_KNIGHT_SCALE_Y.Localize(), 1, 3, 11));
+
+        mainScreen.Add(GenerateLocalizedBoolElement(KnightGameplayOptions.SingleWallJump, LangKey.MM_SINGLE_WALL_JUMP.Localize()));
+        mainScreen.Add(GenerateLocalizedBoolElement(KnightGameplayOptions.PogoRings, LangKey.MM_POGO_RINGS.Localize()));
+        mainScreen.Add(GenerateLocalizedBoolElement(KnightGameplayOptions.AssistPlatforms, LangKey.MM_ASSIST_PLATFORMS.Localize()));
 
         PaginatedMenuScreen slotScreen = new("KIS-Save");
         for (int slot = 1; slot <= 4; slot++)
