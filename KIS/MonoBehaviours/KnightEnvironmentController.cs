@@ -51,17 +51,24 @@ internal sealed class KnightEnvironmentController : MonoBehaviour
         hornet.TickFrostEffect(canAccumulate);
     }
 
-    internal static bool ApplyDamage(int amount)
+    internal static bool ApplyDamage(int amount, bool preventDeath = false, bool playHitSound = true)
     {
         var hc = Knight.HeroController.SilentInstance;
         if (!hc || !hc.isActiveAndEnabled || hc.playerData == null) return false;
         if (hc.cState.dead || hc.cState.hazardDeath || hc.cState.transitioning) return false;
 
+        if (preventDeath)
+        {
+            // TakeHealth consumes Lifeblood first and adjusts full health for a shell binding.
+            var pd = hc.playerData;
+            int health = pd.health == pd.maxHealth ? pd.CurrentMaxHealth : pd.health;
+            amount = Mathf.Min(amount, health + pd.healthBlue - 1);
+        }
         if (amount <= 0) return true;
 
         if (!hc.takeNoDamage && !hc.playerData.invinciTest)
         {
-            hc.audioCtrl?.PlaySound(HeroSounds.TAKE_HIT);
+            if (playHitSound) hc.audioCtrl?.PlaySound(HeroSounds.TAKE_HIT);
             hc.TakeHealth(amount);
             if (hc.playerData.health <= 0)
             {
